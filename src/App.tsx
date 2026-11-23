@@ -1,0 +1,1375 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import Lenis from 'lenis';
+import {
+  CornerDownLeft,
+  Sun,
+  Moon,
+  Copy,
+  Check,
+} from 'lucide-react';
+import {
+  DESIGNER_INFO,
+  PROJECTS,
+  Project,
+  CaseStudySection,
+} from './data/portfolioData.ts';
+import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
+import { MeadowFooterCanvas } from './components/MeadowFooterCanvas.tsx';
+import {
+  SecurityPlaceCaseStudy,
+  SECURITY_PLACE_TOPICS,
+} from './components/SecurityPlaceCaseStudy.tsx';
+import {
+  KeptHealthCaseStudy,
+  KEPT_HEALTH_TOPICS,
+} from './components/KeptHealthCaseStudy.tsx';
+import {
+  PlantifyCaseStudy,
+  PLANTIFY_TOPICS,
+} from './components/PlantifyCaseStudy.tsx';
+import {
+  TourMeAppCaseStudy,
+  TOUR_ME_APP_TOPICS,
+} from './components/TourMeAppCaseStudy.tsx';
+import {
+  MaybeAtHomeCaseStudy,
+  MAYBE_AT_HOME_TOPICS,
+} from './components/MaybeAtHomeCaseStudy.tsx';
+
+/**
+ * Custom SVG icon that rests in the Redirect position (↗)
+ * and smoothly spring-morphs on hover into a Right Page-Navigation Arrow (→ / >),
+ * inspired by the attached stroke-morphing icon animation video.
+ */
+const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = ({
+  isHovered,
+}) => {
+  return (
+    <motion.svg
+      width="16"
+      height="16"
+      viewBox="0 0 18 18"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      animate={{
+        rotate: isHovered ? 0 : -45,
+        x: isHovered ? 2 : 0,
+        scale: isHovered ? 1.08 : 1,
+      }}
+      transition={{
+        type: 'spring',
+        stiffness: 380,
+        damping: 20,
+        mass: 0.7,
+      }}
+      className="overflow-visible"
+    >
+      {/* Horizontal stem that smoothly retracts/morphs as the head becomes a crisp navigation chevron/arrow */}
+      <motion.line
+        x1={isHovered ? 3.5 : 3.5}
+        y1="9"
+        x2="13.5"
+        y2="9"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        animate={{
+          opacity: isHovered ? 1 : 1,
+          x1: isHovered ? 2.5 : 4,
+        }}
+        transition={{
+          type: 'spring',
+          stiffness: 380,
+          damping: 20,
+        }}
+      />
+
+      {/* Top wing of the arrow / chevron */}
+      <motion.line
+        x1="8.5"
+        y1="4"
+        x2="13.75"
+        y2="9"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        animate={{
+          x1: isHovered ? 8.5 : 7.5,
+          y1: isHovered ? 3.75 : 4,
+          x2: 13.75,
+          y2: 9,
+        }}
+        transition={{
+          type: 'spring',
+          stiffness: 380,
+          damping: 20,
+        }}
+      />
+
+      {/* Bottom wing of the arrow / chevron */}
+      <motion.line
+        x1="8.5"
+        y1="14"
+        x2="13.75"
+        y2="9"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        animate={{
+          x1: isHovered ? 8.5 : 7.5,
+          y1: isHovered ? 14.25 : 14,
+          x2: 13.75,
+          y2: 9,
+        }}
+        transition={{
+          type: 'spring',
+          stiffness: 380,
+          damping: 20,
+        }}
+      />
+    </motion.svg>
+  );
+};
+
+function getProjectFromHash(): Project | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  if (hash.startsWith('work/')) {
+    const slug = hash.replace('work/', '');
+    return PROJECTS.find((p) => p.id === slug) || null;
+  }
+  return null;
+}
+
+function getSectionsForProject(project: Project): CaseStudySection[] {
+  if (project.id === 'security-place') {
+    return SECURITY_PLACE_TOPICS.map((t) => ({
+      id: t.id,
+      title: t.title,
+      content: '',
+    }));
+  }
+  if (project.id === 'kept-health') {
+    return KEPT_HEALTH_TOPICS.map((t) => ({
+      id: t.id,
+      title: t.title,
+      content: '',
+    }));
+  }
+  if (project.id === 'maybeathome') {
+    return MAYBE_AT_HOME_TOPICS.map((t) => ({
+      id: t.id,
+      title: t.title,
+      content: '',
+    }));
+  }
+  if (project.id === 'plantify') {
+    return PLANTIFY_TOPICS.map((t) => ({
+      id: t.id,
+      title: t.title,
+      content: '',
+    }));
+  }
+  if (project.id === 'tour-me-app') {
+    return TOUR_ME_APP_TOPICS.map((t) => ({
+      id: t.id,
+      title: t.title,
+      content: '',
+    }));
+  }
+  if (project.sections && project.sections.length > 0) {
+    return project.sections;
+  }
+  return [
+    {
+      id: 'overview',
+      title: 'Overview',
+      content: `Case study overview and background data for ${project.title} will be added here.`,
+    },
+    {
+      id: 'problem',
+      title: 'The problem',
+      content: `Problem framing, user pain points, and business objectives for ${project.title} will be added here.`,
+    },
+    {
+      id: 'research',
+      title: 'Research & insights',
+      content: `User research findings, behavioral insights, and discovery notes for ${project.title} will be added here.`,
+    },
+    {
+      id: 'design-solution',
+      title: 'Design & architecture',
+      content: `Wireframes, interaction flows, design system components, and visual design details for ${project.title} will be added here.`,
+    },
+    {
+      id: 'outcome',
+      title: 'Impact & outcome',
+      content: `Key outcomes, metrics, and final reflections for ${project.title} will be added here.`,
+    },
+  ];
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredFooterId, setHoveredFooterId] = useState<string | null>(null);
+  const [hoveredSocialId, setHoveredSocialId] = useState<string | null>(null);
+  const [hoveredSidebarId, setHoveredSidebarId] = useState<string | null>(null);
+  const [isThemeHovered, setIsThemeHovered] = useState(false);
+  const [isIndexHovered, setIsIndexHovered] = useState(false);
+  const [isConnectOpen, setIsConnectOpen] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string>('overview');
+
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const scrollContentRef = useRef<HTMLDivElement | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+  const connectMenuRef = useRef<HTMLDivElement | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
+
+  const projectSections = useMemo(
+    () => (activeProject ? getSectionsForProject(activeProject) : []),
+    [activeProject]
+  );
+
+  useEffect(() => {
+    // Always start on the homepage by default and clear any stale hash from previous preview sessions
+    if (window.location.hash) {
+      window.history.replaceState(
+        null,
+        document.title,
+        window.location.pathname + window.location.search
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (
+        connectMenuRef.current &&
+        !connectMenuRef.current.contains(e.target as Node)
+      ) {
+        setIsConnectOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsConnectOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const proj = getProjectFromHash();
+      setActiveProject(proj);
+      setIsConnectOpen(false);
+      if (proj) {
+        const secs = getSectionsForProject(proj);
+        if (secs.length > 0) {
+          setActiveSectionId(secs[0].id);
+        }
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
+    };
+  }, []);
+
+  // Update active left-index topic on scroll
+  const handleCaseStudyScroll = useCallback(() => {
+    if (!activeProject || isProgrammaticScrollRef.current) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const triggerOffset = 140;
+    let currentId = projectSections[0]?.id || '';
+
+    for (const sec of projectSections) {
+      const el = document.getElementById(`topic-${sec.id}`);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= triggerOffset) {
+          currentId = sec.id;
+        }
+      }
+    }
+
+    // If scrolled near the very bottom of container, highlight the last topic
+    if (
+      container.scrollHeight - container.scrollTop - container.clientHeight <
+      40
+    ) {
+      currentId =
+        projectSections[projectSections.length - 1]?.id || currentId;
+    }
+
+    setActiveSectionId((prev) => (currentId && currentId !== prev ? currentId : prev));
+  }, [activeProject, projectSections]);
+
+  // Initialize Lenis smooth scroll on work page with jordangilroy.com/projects/studio-x physics
+  useEffect(() => {
+    if (!activeProject) {
+      if (lenisRef.current) {
+        lenisRef.current.destroy();
+        lenisRef.current = null;
+      }
+      return;
+    }
+
+    const secs = getSectionsForProject(activeProject);
+    if (secs.length > 0) {
+      setActiveSectionId(secs[0].id);
+    }
+
+    const wrapperEl = scrollContainerRef.current;
+    if (!wrapperEl) return;
+    wrapperEl.scrollTo({ top: 0 });
+
+    let rafId = 0;
+    let initTimer = window.setTimeout(() => {
+      const contentEl = scrollContentRef.current;
+      if (!wrapperEl || !contentEl) return;
+
+      const lenis = new Lenis({
+        wrapper: wrapperEl,
+        content: contentEl,
+        lerp: 0.1,
+        wheelMultiplier: 0.7,
+        gestureOrientation: 'vertical',
+        smoothWheel: true,
+        autoResize: true,
+      });
+
+      lenisRef.current = lenis;
+      lenis.on('scroll', handleCaseStudyScroll);
+
+      const raf = (time: number) => {
+        lenis.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+      rafId = requestAnimationFrame(raf);
+    }, 40);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (lenisRef.current) {
+        lenisRef.current.destroy();
+        lenisRef.current = null;
+      }
+    };
+  }, [activeProject, handleCaseStudyScroll]);
+
+  const scrollToTopic = (sectionId: string) => {
+    setActiveSectionId(sectionId);
+    const el = document.getElementById(`topic-${sectionId}`);
+    if (el) {
+      isProgrammaticScrollRef.current = true;
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(el, {
+          offset: -64,
+          duration: 1.15,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      window.setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 1150);
+    }
+  };
+
+  const scrollToTop = () => {
+    if (projectSections.length > 0) {
+      setActiveSectionId(projectSections[0].id);
+    }
+    isProgrammaticScrollRef.current = true;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, {
+        duration: 1.15,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      });
+    } else if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 1150);
+  };
+
+  const openProjectPage = (project: Project) => {
+    setHoveredId(null);
+    setIsThemeHovered(false);
+    setActiveProject(project);
+    window.location.hash = `/work/${project.id}`;
+  };
+
+  const closeProjectPage = () => {
+    setIsIndexHovered(false);
+    setHoveredSidebarId(null);
+    setActiveProject(null);
+    if (window.location.hash) {
+      window.history.pushState(
+        '',
+        document.title,
+        window.location.pathname + window.location.search
+      );
+    }
+  };
+
+  const isDark = theme === 'dark';
+
+  const handleCopyEmail = () => {
+    try {
+      navigator.clipboard.writeText(DESIGNER_INFO.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      // Ignore clipboard error
+    }
+  };
+
+  const bgClass = isDark
+    ? 'bg-[#0F0F10] text-[#EDEDED] selection:bg-[#EDEDED] selection:text-[#0F0F10]'
+    : 'bg-[#F6F6F6] text-[#171717] selection:bg-[#171717] selection:text-[#F6F6F6]';
+
+  const mutedText = isDark ? 'text-[#888888]' : 'text-[#666666]';
+  const subtleText = isDark ? 'text-[#525252]' : 'text-[#999999]';
+  const highlightText = isDark ? 'text-[#EDEDED]' : 'text-[#171717]';
+  const hoverHighlightText = isDark
+    ? 'hover:text-[#EDEDED]'
+    : 'hover:text-[#171717]';
+
+  // High-contrast left content bar tokens (applies to every work context & tab)
+  const sidebarMetaText = isDark
+    ? 'text-[#63636B] hover:text-[#FFFFFF]'
+    : 'text-[#8E8E96] hover:text-[#09090B]';
+  const sidebarActiveTab = isDark
+    ? 'text-[#FFFFFF] font-semibold'
+    : 'text-[#09090B] font-semibold';
+  const sidebarInactiveTab = isDark
+    ? 'text-[#52525B] hover:text-[#A1A1AA] font-normal'
+    : 'text-[#9CA3AF] hover:text-[#3F3F46] font-normal';
+
+  const pillBg = isDark ? 'bg-white/[0.06]' : 'bg-black/[0.05]';
+  const tooltipPillSurface = isDark
+    ? 'bg-[#202024]/95 text-[#F4F4F5] border border-white/[0.09] shadow-[0_6px_20px_rgba(0,0,0,0.45)]'
+    : 'bg-[#18181B]/92 text-[#FAFAFA] border border-black/[0.08] shadow-[0_6px_18px_rgba(0,0,0,0.14)]';
+  const borderClass = isDark ? 'border-white/[0.08]' : 'border-black/[0.08]';
+  const dividerLineClass = isDark ? 'bg-white/[0.08]' : 'bg-black/[0.08]';
+  const blockCardClass = isDark
+    ? 'bg-white/[0.03] border border-white/[0.06]'
+    : 'bg-black/[0.025] border border-black/[0.05]';
+
+  const connectSocialLinks = [
+    {
+      id: 'linkedin',
+      label: 'LinkedIn',
+      href: DESIGNER_INFO.social.linkedin,
+      icon: (
+        <svg
+          className="w-3.5 h-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'instagram',
+      label: 'Instagram',
+      href: DESIGNER_INFO.social.instagram,
+      icon: (
+        <svg
+          className="w-3.5 h-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      ),
+    },
+    {
+      id: 'x',
+      label: 'X',
+      href: DESIGNER_INFO.social.x,
+      icon: (
+        <svg
+          className="w-3.5 h-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'medium',
+      label: 'Medium',
+      href: DESIGNER_INFO.social.medium,
+      icon: (
+        <svg
+          className="w-3.5 h-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zm7.42 0c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75C23.47 6.25 24 8.83 24 12z" />
+        </svg>
+      ),
+    },
+  ];
+
+  const footerLinks = [
+    {
+      id: 'resume',
+      label: 'Resume',
+      tooltip: 'Download PDF',
+      href: DESIGNER_INFO.resumePdfUrl,
+      download: 'Vikram_Bhandari_2026.pdf',
+    },
+  ];
+
+  return (
+    <div
+      ref={scrollContainerRef}
+      onScroll={handleCaseStudyScroll}
+      className={`relative w-full no-scrollbar transition-colors duration-300 font-sans text-[15px] leading-[1.6] ${bgClass} ${
+        activeProject
+          ? 'h-screen overflow-y-auto'
+          : 'min-h-dvh overflow-y-auto py-12 md:py-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
+      }`}
+    >
+      {/* Subtle Interactive Constellation / Plexus Network Background */}
+      <ConstellationCanvas theme={theme} />
+
+      {/* Monochrome Wind-Swept Wildflower & Grass Meadow at the Bottom of the Page */}
+      <MeadowFooterCanvas theme={theme} />
+
+      <AnimatePresence mode="wait">
+        {activeProject ? (
+          /* ===============================================================
+             DEDICATED CASE STUDY PAGE (LEFT INDEX SIDEBAR + LENIS SMOOTH SCROLL BODY)
+          =============================================================== */
+          <motion.div
+            ref={scrollContentRef}
+            key={`project-${activeProject.id}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 w-full min-h-screen"
+          >
+            {/* Top-right subtle theme toggle with video-inspired pill tooltip */}
+            <div
+              className="fixed top-7 right-6 md:right-10 z-30 flex flex-col items-center"
+              onMouseEnter={() => setIsThemeHovered(true)}
+              onMouseLeave={() => setIsThemeHovered(false)}
+            >
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.08, rotate: 12 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                type="button"
+                onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                onFocus={() => setIsThemeHovered(true)}
+                onBlur={() => setIsThemeHovered(false)}
+                aria-label="Toggle theme"
+                className={`relative p-2 rounded-full ${mutedText} ${hoverHighlightText} transition-colors cursor-pointer`}
+              >
+                <AnimatePresence>
+                  {isThemeHovered && (
+                    <motion.span
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.16 }}
+                      className={`absolute inset-0 rounded-full ${pillBg} -z-10`}
+                    />
+                  )}
+                </AnimatePresence>
+                {isDark ? (
+                  <Sun className="w-4 h-4" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
+              </motion.button>
+
+              <AnimatePresence>
+                {isThemeHovered && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.9, filter: 'blur(4px)' }}
+                    animate={{ opacity: 1, y: 6, scale: 1, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, y: -4, scale: 0.92, filter: 'blur(4px)' }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 460,
+                      damping: 26,
+                      mass: 0.6,
+                    }}
+                    className={`absolute top-full px-2.5 py-0.5 rounded-full text-[11.5px] font-medium whitespace-nowrap pointer-events-none backdrop-blur-md ${tooltipPillSurface}`}
+                  >
+                    {isDark ? 'Light mode' : 'Dark mode'}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* LEFT FIXED INDEX SIDEBAR (High contrast between selected & non-selected tabs across all work contexts) */}
+            <aside className="px-6 pt-10 lg:p-0 lg:fixed lg:top-[72px] lg:left-10 xl:left-14 lg:w-48 z-20">
+              <div className="max-w-[560px] mx-auto lg:max-w-none">
+                {/* ↩ Index button with floating pill tooltip */}
+                <div
+                  className="relative inline-flex items-center"
+                  onMouseEnter={() => setIsIndexHovered(true)}
+                  onMouseLeave={() => setIsIndexHovered(false)}
+                >
+                  <motion.button
+                    whileHover={{ x: -2 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                    type="button"
+                    onClick={closeProjectPage}
+                    onFocus={() => setIsIndexHovered(true)}
+                    onBlur={() => setIsIndexHovered(false)}
+                    className={`relative px-2 py-1 -ml-2 rounded-md inline-flex items-center gap-1.5 text-[13px] ${sidebarMetaText} transition-colors duration-150 cursor-pointer group`}
+                  >
+                    <AnimatePresence>
+                      {isIndexHovered && (
+                        <motion.span
+                          initial={{ opacity: 0, scale: 0.92 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.92 }}
+                          transition={{ duration: 0.15 }}
+                          className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
+                        />
+                      )}
+                    </AnimatePresence>
+                    <CornerDownLeft className="w-3.5 h-3.5 opacity-80 transition-transform group-hover:-translate-x-0.5" />
+                    <span>Index</span>
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {isIndexHovered && (
+                      <motion.div
+                        initial={{
+                          opacity: 0,
+                          x: -6,
+                          scale: 0.9,
+                          filter: 'blur(4px)',
+                        }}
+                        animate={{
+                          opacity: 1,
+                          x: 8,
+                          scale: 1,
+                          filter: 'blur(0px)',
+                        }}
+                        exit={{
+                          opacity: 0,
+                          x: -4,
+                          scale: 0.92,
+                          filter: 'blur(4px)',
+                        }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 460,
+                          damping: 26,
+                          mass: 0.6,
+                        }}
+                        className={` left-full px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap pointer-events-none backdrop-blur-md ${tooltipPillSurface}`}
+                      >
+                        Home
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Project Title + Clickable Case Study Topic Headings */}
+                <nav
+                  aria-label="Case study sections"
+                  className="mt-7 flex flex-col items-start"
+                >
+                  <button
+                    type="button"
+                    onClick={scrollToTop}
+                    className={`text-[13px] ${sidebarMetaText} mb-2.5 text-left transition-colors duration-150 cursor-pointer`}
+                  >
+                    {activeProject.title}
+                  </button>
+
+                  <div
+                    className="flex flex-col items-start space-y-1 w-full -ml-2"
+                    onMouseLeave={() => setHoveredSidebarId(null)}
+                  >
+                    {projectSections.map((section) => {
+                      const isSectionActive = activeSectionId === section.id;
+                      const isSectionHovered = hoveredSidebarId === section.id;
+                      return (
+                        <motion.button
+                          key={section.id}
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          onMouseEnter={() => setHoveredSidebarId(section.id)}
+                          onFocus={() => setHoveredSidebarId(section.id)}
+                          onBlur={() => setHoveredSidebarId(null)}
+                          onClick={() => scrollToTopic(section.id)}
+                          aria-current={isSectionActive ? 'true' : undefined}
+                          className={`relative px-2 py-1 rounded-md text-[13px] text-left leading-[1.45] transition-colors duration-150 cursor-pointer ${
+                            isSectionActive
+                              ? sidebarActiveTab
+                              : sidebarInactiveTab
+                          }`}
+                        >
+                          {isSectionHovered && (
+                            <motion.span
+                              layoutId="sidebar-section-hover-pill"
+                              className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
+                              transition={{
+                                type: 'spring',
+                                stiffness: 440,
+                                damping: 30,
+                              }}
+                            />
+                          )}
+                          <motion.span
+                            animate={{
+                              x: isSectionHovered ? 2 : 0,
+                            }}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 420,
+                              damping: 26,
+                            }}
+                            className="inline-block"
+                          >
+                            {section.title}
+                          </motion.span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </nav>
+              </div>
+            </aside>
+
+            {/* CENTER CASE STUDY BODY COLUMN (Rolls down to clicked topic with Lenis inertial smooth scroll) */}
+            <div className="w-full max-w-[560px] mx-auto px-6 pt-10 lg:pt-[72px] pb-36 space-y-16">
+              {activeProject.id === 'security-place' ? (
+                <SecurityPlaceCaseStudy theme={theme} />
+              ) : activeProject.id === 'kept-health' ? (
+                <KeptHealthCaseStudy theme={theme} />
+              ) : activeProject.id === 'maybeathome' ? (
+                <MaybeAtHomeCaseStudy theme={theme} />
+              ) : activeProject.id === 'plantify' ? (
+                <PlantifyCaseStudy theme={theme} />
+              ) : activeProject.id === 'tour-me-app' ? (
+                <TourMeAppCaseStudy theme={theme} />
+              ) : (
+                projectSections.map((section) => (
+                  <motion.section
+                    key={section.id}
+                    id={`topic-${section.id}`}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: false, amount: 0.25 }}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    className="scroll-mt-16 space-y-5"
+                  >
+                    {/* Topic Heading + Animated Horizontal Rule (matching jordangilroy.com/projects/studio-x) */}
+                    <div className="flex items-center gap-4 overflow-hidden">
+                      <motion.h2
+                        initial={{ opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: false, amount: 0.5 }}
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                        className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}
+                      >
+                        {section.title}
+                      </motion.h2>
+                      <motion.div
+                        initial={{ scaleX: 0 }}
+                        whileInView={{ scaleX: 1 }}
+                        viewport={{ once: false, amount: 0.5 }}
+                        transition={{ duration: 0.55, ease: [0.25, 0.1, 0.25, 1] }}
+                        className={`h-px flex-1 origin-left ${dividerLineClass}`}
+                      />
+                    </div>
+
+                    {/* Topic Body Content (Ready for user's case study data) */}
+                    <div className="space-y-4">
+                      <p className={`text-[14.5px] ${mutedText} leading-[1.65]`}>
+                        {section.content}
+                      </p>
+
+                      <div
+                        className={`rounded-xl p-6 min-h-[180px] flex items-center justify-center text-[13px] ${subtleText} ${blockCardClass}`}
+                      >
+                        <span>
+                          {activeProject.title} — {section.title} content block
+                        </span>
+                      </div>
+                    </div>
+                  </motion.section>
+                ))
+              )}
+            </div>
+          </motion.div>
+        ) : (
+          /* ===============================================================
+             MAIN SINGLE-SCREEN BENJI.ORG VIEW (ZERO SCROLL ON DESKTOP)
+          =============================================================== */
+          <main className="relative z-10 w-full max-w-[560px] mx-auto px-6">
+            <motion.div
+              key="home-view"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-8"
+            >
+              {/* 1. Name & Role Header */}
+              <header className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-[15px] font-medium tracking-[-0.01em]">
+                    {DESIGNER_INFO.name}
+                  </h1>
+                  <p className={`text-[14px] ${mutedText}`}>
+                    {DESIGNER_INFO.title}
+                  </p>
+                </div>
+
+                <div
+                  className="relative flex flex-col items-center"
+                  onMouseEnter={() => setIsThemeHovered(true)}
+                  onMouseLeave={() => setIsThemeHovered(false)}
+                >
+                  <motion.button
+                    whileTap={{ scale: 0.9 }}
+                    whileHover={{ scale: 1.08, rotate: 12 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                    type="button"
+                    onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                    onFocus={() => setIsThemeHovered(true)}
+                    onBlur={() => setIsThemeHovered(false)}
+                    aria-label="Toggle theme"
+                    className={`relative p-2 rounded-full ${mutedText} ${hoverHighlightText} transition-colors cursor-pointer`}
+                  >
+                    <AnimatePresence>
+                      {isThemeHovered && (
+                        <motion.span
+                          initial={{ opacity: 0, scale: 0.85 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.85 }}
+                          transition={{ duration: 0.16 }}
+                          className={`absolute inset-0 rounded-full ${pillBg} -z-10`}
+                        />
+                      )}
+                    </AnimatePresence>
+                    {isDark ? (
+                      <Sun className="w-4 h-4" />
+                    ) : (
+                      <Moon className="w-4 h-4" />
+                    )}
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {isThemeHovered && (
+                      <motion.div
+                        initial={{
+                          opacity: 0,
+                          y: -6,
+                          scale: 0.9,
+                          filter: 'blur(4px)',
+                        }}
+                        animate={{
+                          opacity: 1,
+                          y: 6,
+                          scale: 1,
+                          filter: 'blur(0px)',
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: -4,
+                          scale: 0.92,
+                          filter: 'blur(4px)',
+                        }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 460,
+                          damping: 26,
+                          mass: 0.6,
+                        }}
+                        className={`absolute top-full z-30 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium whitespace-nowrap pointer-events-none backdrop-blur-md ${tooltipPillSurface}`}
+                      >
+                        {isDark ? 'Light mode' : 'Dark mode'}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </header>
+
+              {/* 2. Basic Details About Me (Benji Taylor Format) */}
+              <section className={`space-y-3.5 text-[14.5px] ${mutedText}`}>
+                <p>
+                  I’m a{' '}
+                  <span className={highlightText}>UI &amp; UX Designer</span>{' '}
+                  with{' '}
+                  <span className={highlightText}>6+ years of experience</span>{' '}
+                  turning complex problems into intuitive digital experiences. I
+                  combine creative thinking, strategic problem-solving, and
+                  emerging AI technologies to bring ideas to life and create
+                  meaningful digital products.
+                </p>
+
+                <p>
+                  I enjoy exploring new tools, experimenting with innovative
+                  approaches, and finding smarter ways to transform ideas into
+                  reality. I’m currently based in{' '}
+                  <span className={highlightText}>New Delhi, India</span>.
+                </p>
+              </section>
+
+              {/* 3. Work Listing (Redirect Arrow ↗ morphing to Right Arrow → on Hover + Video-inspired Hover Pill Tooltip) */}
+              <section className="space-y-2">
+                <h2 className={`text-[13px] ${subtleText}`}>Work</h2>
+
+                <div
+                  className="flex flex-col -mx-2.5"
+                  onMouseLeave={() => setHoveredId(null)}
+                >
+                  {PROJECTS.map((project, idx) => {
+                    const isHovered = hoveredId === project.id;
+                    const isDimmed = hoveredId !== null && !isHovered;
+                    return (
+                      <motion.button
+                        key={project.id}
+                        type="button"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{
+                          opacity: isDimmed ? 0.35 : 1,
+                          y: 0,
+                        }}
+                        transition={{
+                          opacity: { duration: 0.18, ease: 'easeOut' },
+                          y: { delay: 0.05 + idx * 0.04, duration: 0.25 },
+                        }}
+                        onMouseEnter={() => setHoveredId(project.id)}
+                        onFocus={() => setHoveredId(project.id)}
+                        onBlur={() => setHoveredId(null)}
+                        onClick={() => openProjectPage(project)}
+                        className="relative px-2.5 py-2 rounded-lg flex items-center justify-between gap-4 text-left cursor-pointer group"
+                      >
+                        {isHovered && (
+                          <motion.span
+                            layoutId="project-hover-pill"
+                            className={`absolute inset-0 rounded-lg ${pillBg} -z-10`}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 440,
+                              damping: 30,
+                              mass: 0.7,
+                            }}
+                          />
+                        )}
+
+                        <motion.span
+                          animate={{ x: isHovered ? 2.5 : 0 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 26,
+                          }}
+                          className={`font-medium text-[14.5px] transition-colors duration-200 truncate ${
+                            isDimmed ? mutedText : highlightText
+                          }`}
+                        >
+                          {project.title}
+                        </motion.span>
+
+                        <span
+                          className={`shrink-0 ${
+                            isHovered ? highlightText : mutedText
+                          } transition-colors duration-200`}
+                        >
+                          <MorphingRedirectIcon isHovered={isHovered} />
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* 4. Minimal Connect Bar (Find Me On [LinkedIn, Instagram, X, Medium], Resume on left; Email opposite on right) */}
+              <footer
+                onMouseLeave={() => setHoveredFooterId(null)}
+                className={`pt-4 border-t ${borderClass} flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2 gap-x-3 text-[12.5px] sm:text-[13px]`}
+              >
+                <div className="flex items-center gap-1 -ml-1.5 shrink-0">
+                  {/* Find Me On Trigger & Popover Menu with Video-Inspired Hover Pill & Blur-Spring Entrance */}
+                  <div
+                    ref={connectMenuRef}
+                    className="relative"
+                    onMouseEnter={() => {
+                      setHoveredFooterId('connect');
+                      setIsConnectOpen(true);
+                    }}
+                    onMouseLeave={() => {
+                      setIsConnectOpen(false);
+                      setHoveredSocialId(null);
+                    }}
+                  >
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
+                      type="button"
+                      onClick={() => setIsConnectOpen((prev) => !prev)}
+                      onFocus={() => setHoveredFooterId('connect')}
+                      onBlur={() => setHoveredFooterId(null)}
+                      aria-expanded={isConnectOpen}
+                      aria-haspopup="true"
+                      className={`relative px-2 py-1 rounded-md whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                        hoveredFooterId === 'connect' || isConnectOpen
+                          ? `${highlightText} font-medium`
+                          : hoveredFooterId !== null
+                          ? `${mutedText} opacity-40`
+                          : mutedText
+                      }`}
+                    >
+                      {(hoveredFooterId === 'connect' || isConnectOpen) && (
+                        <motion.span
+                          layoutId="footer-hover-pill"
+                          className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 440,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                      <span>Find Me On</span>
+                    </motion.button>
+
+                    <AnimatePresence>
+                      {isConnectOpen && (
+                        <motion.div
+                          initial={{
+                            opacity: 0,
+                            y: 8,
+                            scale: 0.92,
+                            filter: 'blur(6px)',
+                          }}
+                          animate={{
+                            opacity: 1,
+                            y: 0,
+                            scale: 1,
+                            filter: 'blur(0px)',
+                          }}
+                          exit={{
+                            opacity: 0,
+                            y: 6,
+                            scale: 0.94,
+                            filter: 'blur(4px)',
+                          }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 460,
+                            damping: 26,
+                            mass: 0.65,
+                          }}
+                          className="absolute left-0 bottom-full pb-2.5 z-40 origin-bottom-left"
+                        >
+                          <div
+                            onMouseLeave={() => setHoveredSocialId(null)}
+                            className={`min-w-[152px] p-1.5 rounded-2xl backdrop-blur-xl flex flex-col gap-0.5 ${
+                              isDark
+                                ? 'bg-[#18181B]/95 border border-white/[0.1] shadow-[0_10px_30px_rgba(0,0,0,0.55)]'
+                                : 'bg-[#FFFFFF]/95 border border-black/[0.08] shadow-[0_10px_28px_rgba(0,0,0,0.12)]'
+                            }`}
+                          >
+                            {connectSocialLinks.map((social, idx) => {
+                              const isSocialHovered =
+                                hoveredSocialId === social.id;
+                              const isSocialDimmed =
+                                hoveredSocialId !== null && !isSocialHovered;
+                              return (
+                                <motion.a
+                                  key={social.id}
+                                  href={social.href}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  initial={{ opacity: 0, y: 4 }}
+                                  animate={{
+                                    opacity: isSocialDimmed ? 0.5 : 1,
+                                    y: 0,
+                                  }}
+                                  transition={{
+                                    opacity: { duration: 0.14 },
+                                    y: {
+                                      delay: idx * 0.025,
+                                      type: 'spring',
+                                      stiffness: 460,
+                                      damping: 28,
+                                    },
+                                  }}
+                                  onMouseEnter={() =>
+                                    setHoveredSocialId(social.id)
+                                  }
+                                  onFocus={() => setHoveredSocialId(social.id)}
+                                  onBlur={() => setHoveredSocialId(null)}
+                                  onClick={() => setIsConnectOpen(false)}
+                                  className={`relative px-2.5 py-1.5 rounded-xl flex items-center gap-2.5 text-[12.5px] transition-colors duration-150 ${
+                                    isSocialHovered
+                                      ? isDark
+                                        ? 'text-[#FFFFFF]'
+                                        : 'text-[#09090B]'
+                                      : isDark
+                                      ? 'text-[#A1A1AA]'
+                                      : 'text-[#52525B]'
+                                  }`}
+                                >
+                                  {isSocialHovered && (
+                                    <motion.span
+                                      layoutId="connect-social-hover-pill"
+                                      className={`absolute inset-0 rounded-xl -z-10 ${
+                                        isDark
+                                          ? 'bg-white/[0.09]'
+                                          : 'bg-black/[0.06]'
+                                      }`}
+                                      transition={{
+                                        type: 'spring',
+                                        stiffness: 460,
+                                        damping: 30,
+                                        mass: 0.6,
+                                      }}
+                                    />
+                                  )}
+                                  <motion.span
+                                    animate={{
+                                      scale: isSocialHovered ? 1.12 : 1,
+                                      y: isSocialHovered ? -0.5 : 0,
+                                    }}
+                                    transition={{
+                                      type: 'spring',
+                                      stiffness: 460,
+                                      damping: 22,
+                                    }}
+                                    className="inline-flex items-center justify-center"
+                                  >
+                                    {social.icon}
+                                  </motion.span>
+                                  <motion.span
+                                    animate={{ x: isSocialHovered ? 2 : 0 }}
+                                    transition={{
+                                      type: 'spring',
+                                      stiffness: 440,
+                                      damping: 26,
+                                    }}
+                                    className="font-medium"
+                                  >
+                                    {social.label}
+                                  </motion.span>
+                                </motion.a>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {footerLinks.map((item) => {
+                    const isFooterHovered = hoveredFooterId === item.id;
+                    const isFooterDimmed =
+                      hoveredFooterId !== null && !isFooterHovered;
+                    return (
+                      <div
+                        key={item.id}
+                        className="relative flex flex-col items-center"
+                      >
+                        <a
+                          href={item.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          download={item.download}
+                          onMouseEnter={() => setHoveredFooterId(item.id)}
+                          onFocus={() => setHoveredFooterId(item.id)}
+                          onBlur={() => setHoveredFooterId(null)}
+                          className={`relative px-2 py-1 rounded-md whitespace-nowrap transition-all duration-200 ${
+                            isFooterHovered
+                              ? `${highlightText} font-medium`
+                              : isFooterDimmed
+                              ? `${mutedText} opacity-40`
+                              : mutedText
+                          }`}
+                        >
+                          {isFooterHovered && (
+                            <motion.span
+                              layoutId="footer-hover-pill"
+                              className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
+                              transition={{
+                                type: 'spring',
+                                stiffness: 440,
+                                damping: 30,
+                              }}
+                            />
+                          )}
+                          <span>{item.label}</span>
+                        </a>
+
+                        <AnimatePresence>
+                          {isFooterHovered && (
+                            <motion.div
+                              initial={{
+                                opacity: 0,
+                                y: 6,
+                                scale: 0.9,
+                                filter: 'blur(4px)',
+                              }}
+                              animate={{
+                                opacity: 1,
+                                y: -6,
+                                scale: 1,
+                                filter: 'blur(0px)',
+                              }}
+                              exit={{
+                                opacity: 0,
+                                y: 4,
+                                scale: 0.92,
+                                filter: 'blur(4px)',
+                              }}
+                              transition={{
+                                type: 'spring',
+                                stiffness: 460,
+                                damping: 26,
+                                mass: 0.6,
+                              }}
+                              className={`absolute bottom-full z-30 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium whitespace-nowrap pointer-events-none backdrop-blur-md ${tooltipPillSurface}`}
+                            >
+                              {item.tooltip}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Email button with floating video-inspired pill tooltip */}
+                <div className="relative ml-auto -mr-1.5 flex flex-col items-center">
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    type="button"
+                    onClick={handleCopyEmail}
+                    onMouseEnter={() => setHoveredFooterId('email')}
+                    onFocus={() => setHoveredFooterId('email')}
+                    onBlur={() => setHoveredFooterId(null)}
+                    className={`relative px-2 py-1 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
+                      hoveredFooterId === 'email'
+                        ? `${highlightText} font-medium`
+                        : hoveredFooterId !== null
+                        ? `${mutedText} opacity-40`
+                        : mutedText
+                    }`}
+                  >
+                    {hoveredFooterId === 'email' && (
+                      <motion.span
+                        layoutId="footer-hover-pill"
+                        className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 440,
+                          damping: 30,
+                        }}
+                      />
+                    )}
+                    <span>{DESIGNER_INFO.email}</span>
+                    <motion.span
+                      animate={{
+                        scale:
+                          hoveredFooterId === 'email' || copiedEmail ? 1.12 : 1,
+                      }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 440,
+                        damping: 22,
+                      }}
+                      className="inline-flex items-center"
+                    >
+                      {copiedEmail ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3 h-3 opacity-60" />
+                      )}
+                    </motion.span>
+                  </motion.button>
+
+                  <AnimatePresence mode="wait">
+                    {(hoveredFooterId === 'email' || copiedEmail) && (
+                      <motion.div
+                        key={copiedEmail ? 'copied' : 'copy'}
+                        initial={{
+                          opacity: 0,
+                          y: 6,
+                          scale: 0.9,
+                          filter: 'blur(4px)',
+                        }}
+                        animate={{
+                          opacity: 1,
+                          y: -6,
+                          scale: 1,
+                          filter: 'blur(0px)',
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: 4,
+                          scale: 0.92,
+                          filter: 'blur(4px)',
+                        }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 460,
+                          damping: 26,
+                          mass: 0.6,
+                        }}
+                        className={`absolute bottom-full right-0 z-30 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium whitespace-nowrap pointer-events-none backdrop-blur-md ${tooltipPillSurface}`}
+                      >
+                        {copiedEmail ? 'Copied!' : 'Copy email'}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </footer>
+            </motion.div>
+          </main>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
