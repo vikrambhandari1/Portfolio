@@ -20,7 +20,6 @@ import {
   CaseStudySection,
 } from './data/portfolioData.ts';
 import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
-import { MeadowFooterCanvas } from './components/MeadowFooterCanvas.tsx';
 import {
   SecurityPlaceCaseStudy,
   SECURITY_PLACE_TOPICS,
@@ -570,9 +569,6 @@ export default function App() {
     >
       {/* Subtle Interactive Constellation / Plexus Network Background */}
       <ConstellationCanvas theme={theme} />
-
-      {/* Monochrome Wind-Swept Wildflower & Grass Meadow at the Bottom of the Page */}
-      <MeadowFooterCanvas theme={theme} />
 
       <AnimatePresence mode="wait">
         {activeProject ? (
