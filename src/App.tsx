@@ -21,6 +21,10 @@ import {
 } from './data/portfolioData.ts';
 import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
 import {
+  NanotechThemeTransition,
+  ThemeTransitionWave,
+} from './components/NanotechThemeTransition.tsx';
+import {
   SecurityPlaceCaseStudy,
   SECURITY_PLACE_TOPICS,
 } from './components/SecurityPlaceCaseStudy.tsx';
@@ -216,6 +220,8 @@ function getSectionsForProject(project: Project): CaseStudySection[] {
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [transitionWave, setTransitionWave] =
+    useState<ThemeTransitionWave | null>(null);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [hoveredFooterId, setHoveredFooterId] = useState<string | null>(null);
@@ -226,6 +232,32 @@ export default function App() {
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>('overview');
+
+  const waveCounterRef = useRef(0);
+
+  const handleThemeToggle = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const originX = rect.left + rect.width / 2;
+      const originY = rect.top + rect.height / 2;
+      const nextTheme: 'dark' | 'light' = theme === 'dark' ? 'light' : 'dark';
+      waveCounterRef.current += 1;
+
+      setTransitionWave({
+        id: waveCounterRef.current,
+        fromTheme: theme,
+        toTheme: nextTheme,
+        originX,
+        originY,
+      });
+      setTheme(nextTheme);
+    },
+    [theme]
+  );
+
+  const handleTransitionComplete = useCallback((completedId: number) => {
+    setTransitionWave((prev) => (prev && prev.id === completedId ? null : prev));
+  }, []);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const scrollContentRef = useRef<HTMLDivElement | null>(null);
@@ -561,7 +593,7 @@ export default function App() {
     <div
       ref={scrollContainerRef}
       onScroll={handleCaseStudyScroll}
-      className={`relative w-full no-scrollbar transition-colors duration-300 font-sans text-[15px] leading-[1.6] ${bgClass} ${
+      className={`relative w-full no-scrollbar font-sans text-[15px] leading-[1.6] ${bgClass} ${
         activeProject
           ? 'h-screen overflow-y-auto'
           : 'min-h-dvh overflow-y-auto py-12 md:py-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
@@ -569,6 +601,12 @@ export default function App() {
     >
       {/* Subtle Interactive Constellation / Plexus Network Background */}
       <ConstellationCanvas theme={theme} />
+
+      {/* Iron Man Nanotech Pixelated Hexagon & Lightning Theme Transition Wave */}
+      <NanotechThemeTransition
+        wave={transitionWave}
+        onComplete={handleTransitionComplete}
+      />
 
       <AnimatePresence mode="wait">
         {activeProject ? (
@@ -595,7 +633,7 @@ export default function App() {
                 whileHover={{ scale: 1.08, rotate: 12 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                 type="button"
-                onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                onClick={handleThemeToggle}
                 onFocus={() => setIsThemeHovered(true)}
                 onBlur={() => setIsThemeHovered(false)}
                 aria-label="Toggle theme"
@@ -858,7 +896,7 @@ export default function App() {
                     {DESIGNER_INFO.name}
                   </h1>
                   <p className={`text-[14px] ${mutedText}`}>
-                    {DESIGNER_INFO.title}
+                    Updated December 2026
                   </p>
                 </div>
 
@@ -872,7 +910,7 @@ export default function App() {
                     whileHover={{ scale: 1.08, rotate: 12 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                     type="button"
-                    onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                    onClick={handleThemeToggle}
                     onFocus={() => setIsThemeHovered(true)}
                     onBlur={() => setIsThemeHovered(false)}
                     aria-label="Toggle theme"

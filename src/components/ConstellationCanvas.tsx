@@ -4,19 +4,142 @@ interface ConstellationCanvasProps {
   theme: 'dark' | 'light';
 }
 
-interface PlexusNode {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  // Elastic hover displacement so nodes respond smoothly and settle back without clumping
+interface FieldDot {
+  baseX: number;
+  baseY: number;
   ox: number;
   oy: number;
-  ovx: number;
-  ovy: number;
-  radius: number;
-  depth: number; // 0.35 (far background) to 1.0 (foreground)
-  hoverIntensity: number;
+  scale: number;
+  seed: number;
+  colorMix: number;
+}
+
+// Fast smoothstep helper matching GLSL smoothstep(edge0, edge1, x)
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+// Lightweight deterministic 2D value noise (returns -1..1)
+function hash2(ix: number, iy: number): number {
+  const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function noise2D(x: number, y: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+
+  const a = hash2(ix, iy);
+  const b = hash2(ix + 1, iy);
+  const c = hash2(ix, iy + 1);
+  const d = hash2(ix + 1, iy + 1);
+
+  const val = a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  return val * 2 - 1;
+}
+
+// Bridson's fast Poisson-disk sampling for an organic, even dot field (no grid lines, no clumping)
+function generatePoissonDots(
+  width: number,
+  height: number,
+  minDist: number,
+  maxPoints: number
+): FieldDot[] {
+  const cellSize = minDist / Math.SQRT2;
+  const cols = Math.ceil(width / cellSize);
+  const rows = Math.ceil(height / cellSize);
+  const grid = new Int32Array(cols * rows).fill(-1);
+
+  const points: FieldDot[] = [];
+  const active: number[] = [];
+  const pad = 16;
+
+  const addPoint = (x: number, y: number) => {
+    const idx = points.length;
+    points.push({
+      baseX: x,
+      baseY: y,
+      ox: 0,
+      oy: 0,
+      scale: 0.15,
+      seed: Math.random(),
+      colorMix: Math.random(),
+    });
+    const gx = Math.floor(x / cellSize);
+    const gy = Math.floor(y / cellSize);
+    if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+      grid[gy * cols + gx] = idx;
+    }
+    active.push(idx);
+  };
+
+  addPoint(width * 0.5, height * 0.5);
+
+  const k = 16;
+  const minDistSq = minDist * minDist;
+
+  while (active.length > 0 && points.length < maxPoints) {
+    const randIndex = Math.floor(Math.random() * active.length);
+    const p = points[active[randIndex]];
+    let found = false;
+
+    for (let tries = 0; tries < k; tries++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = minDist * (1 + Math.random());
+      const nx = p.baseX + Math.cos(angle) * dist;
+      const ny = p.baseY + Math.sin(angle) * dist;
+
+      if (nx < -pad || nx > width + pad || ny < -pad || ny > height + pad) {
+        continue;
+      }
+
+      const gx = Math.floor(nx / cellSize);
+      const gy = Math.floor(ny / cellSize);
+      let ok = true;
+
+      for (let oy = -2; oy <= 2 && ok; oy++) {
+        const cy = gy + oy;
+        if (cy < 0 || cy >= rows) continue;
+        for (let ox = -2; ox <= 2; ox++) {
+          const cx = gx + ox;
+          if (cx < 0 || cx >= cols) continue;
+          const neighborIdx = grid[cy * cols + cx];
+          if (neighborIdx !== -1) {
+            const np = points[neighborIdx];
+            const dx = nx - np.baseX;
+            const dy = ny - np.baseY;
+            if (dx * dx + dy * dy < minDistSq) {
+              ok = false;
+              break;
+            }
+          }
+        }
+      }
+
+      if (ok) {
+        addPoint(nx, ny);
+        found = true;
+        break;
+      }
+    }
+
+    if (!found) {
+      active[randIndex] = active[active.length - 1];
+      active.pop();
+    }
+  }
+
+  return points;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
 }
 
 export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = ({
@@ -35,6 +158,10 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
     let animationFrameId: number;
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -51,58 +178,35 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = ({
 
     setupCanvasSize();
 
+    const buildDots = (w: number, h: number): FieldDot[] => {
+      const isCompact = w < 768;
+      const minDist = prefersReducedMotion ? 36 : isCompact ? 30 : 25;
+      const maxPoints = prefersReducedMotion ? 600 : isCompact ? 800 : 1850;
+      return generatePoissonDots(w, h, minDist, maxPoints);
+    };
+
+    let dots = buildDots(width, height);
+
     const pointer = {
-      x: -9999,
-      y: -9999,
-      targetX: -9999,
-      targetY: -9999,
-      vx: 0,
-      vy: 0,
+      targetX: width * 0.5,
+      targetY: height * 0.5,
+      ringX: width * 0.5,
+      ringY: height * 0.5,
       active: false,
-      presence: 0, // Smooth 0..1 fade when entering/leaving viewport
+      activity: 0, // Smooth 0..1 cursor engagement level
     };
-
-    // Create constellation nodes matching the triangulated plexus aesthetic
-    const createNodes = (w: number, h: number): PlexusNode[] => {
-      const area = w * h;
-      const count = Math.min(110, Math.max(52, Math.floor(area / 15500)));
-      const nodes: PlexusNode[] = [];
-
-      for (let i = 0; i < count; i++) {
-        const depth = 0.35 + Math.random() * 0.65;
-        const speed = (0.1 + Math.random() * 0.18) * depth;
-        const angle = Math.random() * Math.PI * 2;
-
-        nodes.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          ox: 0,
-          oy: 0,
-          ovx: 0,
-          ovy: 0,
-          radius: (0.95 + Math.random() * 1.35) * (0.65 + depth * 0.4),
-          depth,
-          hoverIntensity: 0,
-        });
-      }
-      return nodes;
-    };
-
-    let nodes = createNodes(width, height);
 
     const handleResize = () => {
       if (!canvas) return;
       setupCanvasSize();
-      nodes = createNodes(width, height);
+      dots = buildDots(width, height);
+      if (!pointer.active) {
+        pointer.targetX = width * 0.5;
+        pointer.targetY = height * 0.5;
+      }
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (!pointer.active && pointer.x < -1000) {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-      }
       pointer.targetX = e.clientX;
       pointer.targetY = e.clientY;
       pointer.active = true;
@@ -117,190 +221,204 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = ({
     document.addEventListener('pointerleave', handlePointerLeave);
     window.addEventListener('blur', handlePointerLeave);
 
-    const maxLinkDistance = 148;
-    const hoverRadius = 210;
     let lastTime = performance.now();
+    let elapsed = 0;
+
+    // Subtle monochrome + whisper cool-slate palette for both dark & light modes
+    const darkPalette = {
+      c1: [142, 150, 166], // muted silver-slate
+      c2: [212, 218, 232], // airy starlight silver
+      c3: [138, 166, 224], // whisper cool indigo-blue highlight
+    };
+
+    const lightPalette = {
+      c1: [150, 156, 168], // soft pewter
+      c2: [84, 92, 108],   // crisp graphite ink
+      c3: [86, 112, 162],  // whisper slate-blue highlight
+    };
 
     const render = (now: number) => {
-      // Normalize frame delta to 60fps so responsiveness is consistent on 60Hz/120Hz displays
       const dt = Math.min(2, Math.max(0.4, (now - lastTime) / 16.667));
       lastTime = now;
+      elapsed += (prefersReducedMotion ? 0.004 : 0.016) * dt;
 
       ctx.clearRect(0, 0, width, height);
 
       const isDark = themeRef.current === 'dark';
-      // Dark mode: soft, airy starlight silver-white
-      // Light mode: crisp graphite/charcoal ink tone on tactile #F6F6F6 paper
-      const rgb = isDark ? '236, 240, 248' : '82, 88, 100';
+      const palette = isDark ? darkPalette : lightPalette;
 
-      // Snappy yet silky cursor tracking with smooth presence fade
-      const targetPresence = pointer.active ? 1 : 0;
-      pointer.presence += (targetPresence - pointer.presence) * (1 - Math.pow(1 - 0.14, dt));
+      // Smoothly transition pointer engagement
+      const targetActivity = pointer.active ? 1 : 0;
+      pointer.activity +=
+        (targetActivity - pointer.activity) * (1 - Math.pow(1 - 0.08, dt));
 
-      if (pointer.active) {
-        const prevX = pointer.x;
-        const prevY = pointer.y;
-        const follow = 1 - Math.pow(1 - 0.32, dt);
-        pointer.x += (pointer.targetX - pointer.x) * follow;
-        pointer.y += (pointer.targetY - pointer.y) * follow;
+      // Gentle ambient idle drift when pointer is outside viewport
+      const idleX =
+        width * 0.5 +
+        Math.sin(elapsed * 0.34) * width * 0.14 +
+        noise2D(elapsed * 0.22, 12.4) * 55;
+      const idleY =
+        height * 0.5 +
+        Math.cos(elapsed * 0.27) * height * 0.12 +
+        noise2D(41.7, elapsed * 0.22) * 45;
 
-        // Smooth pointer velocity for subtle directional wake response
-        const instVx = (pointer.x - prevX) / dt;
-        const instVy = (pointer.y - prevY) / dt;
-        pointer.vx += (instVx - pointer.vx) * 0.25;
-        pointer.vy += (instVy - pointer.vy) * 0.25;
-      } else {
-        pointer.vx *= Math.pow(0.88, dt);
-        pointer.vy *= Math.pow(0.88, dt);
-      }
+      // Subtle organic micro-wander around the pointer so the ring breathes even when cursor rests
+      const microDriftX = noise2D(elapsed * 0.45 + 9.2, 3.1) * 18;
+      const microDriftY = noise2D(17.8, elapsed * 0.45 + 4.7) * 18;
 
-      const pointerSpeed = Math.min(24, Math.hypot(pointer.vx, pointer.vy));
-      const dynamicHoverRadius = hoverRadius + pointerSpeed * 1.4;
+      const destX = lerp(idleX, pointer.targetX + microDriftX, pointer.activity);
+      const destY = lerp(idleY, pointer.targetY + microDriftY, pointer.activity);
 
-      // Update node positions, spring-damped hover offsets, and hover proximity
-      const springStiffness = 0.045;
-      const springDamping = Math.pow(0.84, dt);
+      // Velvety magnetic follow behind cursor
+      const followRate = pointer.active ? 0.14 : 0.04;
+      const follow = 1 - Math.pow(1 - followRate, dt);
+      pointer.ringX += (destX - pointer.ringX) * follow;
+      pointer.ringY += (destY - pointer.ringY) * follow;
 
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        n.x += n.vx * dt;
-        n.y += n.vy * dt;
+      // Expansive Antigravity ring geometry spanning ~45-50% of the screen
+      const minDim = Math.min(width, height);
+      const baseRingRadius = Math.max(
+        180,
+        Math.min(width * 0.27, height * 0.38)
+      );
+      const ringRadius =
+        baseRingRadius + Math.sin(elapsed * 0.85) * (baseRingRadius * 0.04);
+      const ringWidth = ringRadius * 0.58;
+      const ringWidth2 = ringRadius * 0.24;
+      const ringDisplacement = ringRadius * (isDark ? 0.09 : 0.085);
 
-        // Soft bounce at edges
-        if (n.x < 0) {
-          n.x = 0;
-          n.vx *= -1;
-        } else if (n.x > width) {
-          n.x = width;
-          n.vx *= -1;
-        }
-        if (n.y < 0) {
-          n.y = 0;
-          n.vy *= -1;
-        } else if (n.y > height) {
-          n.y = height;
-          n.vy *= -1;
-        }
+      const timeHalf = elapsed * 0.5;
+      const dispDecay = Math.pow(0.84, dt);
+      const scaleRate = 1 - Math.pow(1 - 0.18, dt);
 
-        // Elastic return force toward natural drifting position
-        n.ovx += -n.ox * springStiffness * dt;
-        n.ovy += -n.oy * springStiffness * dt;
+      ctx.lineCap = 'round';
 
-        let targetHover = 0;
+      for (let i = 0; i < dots.length; i++) {
+        const dot = dots[i];
+        const bx = dot.baseX;
+        const by = dot.baseY;
 
-        if (pointer.presence > 0.01 && pointer.x > -1000) {
-          const rx = n.x + n.ox;
-          const ry = n.y + n.oy;
-          const dx = pointer.x - rx;
-          const dy = pointer.y - ry;
-          const distSq = dx * dx + dy * dy;
+        // Normalized coordinates for smooth spatial noise
+        const nx = bx / minDim;
+        const ny = by / minDim;
 
-          if (distSq < dynamicHoverRadius * dynamicHoverRadius) {
-            const dist = Math.sqrt(distSq);
-            const linear = 1 - dist / dynamicHoverRadius;
-            // Smooth cubic falloff eliminates any harsh circular boundary
-            const eased = linear * linear * (3 - 2 * linear);
-            targetHover = eased * pointer.presence;
+        // Weightless ambient floating drift
+        const floatNoiseX = noise2D(nx * 2.1 + 8.4, ny * 2.1 + timeHalf * 0.35);
+        const floatNoiseY = noise2D(nx * 2.1 + 50.9, ny * 2.1 + timeHalf * 0.35);
+        const driftX =
+          floatNoiseX * 8.5 + Math.sin(nx * 8.5 + elapsed * 1.05) * 2.4;
+        const driftY =
+          floatNoiseY * 8.5 + Math.cos(ny * 8.5 + elapsed * 0.88) * 2.4;
 
-            // Responsive, feather-light magnetic attraction + directional cursor wake
-            if (dist > 18) {
-              const pull = eased * 0.24 * n.depth * pointer.presence * dt;
-              n.ovx += (dx / dist) * pull + pointer.vx * eased * 0.018 * n.depth;
-              n.ovy += (dy / dist) * pull + pointer.vy * eased * 0.018 * n.depth;
-            }
-          }
-        }
+        const currX = bx + driftX;
+        const currY = by + driftY;
 
-        // Apply damping and clamp displacement so nodes never clump
-        n.ovx *= springDamping;
-        n.ovy *= springDamping;
-        n.ox += n.ovx * dt;
-        n.oy += n.ovy * dt;
+        const dx = currX - pointer.ringX;
+        const dy = currY - pointer.ringY;
+        const dist = Math.hypot(dx, dy);
 
-        const maxOffset = 18 * n.depth;
-        const offsetMag = Math.hypot(n.ox, n.oy);
-        if (offsetMag > maxOffset) {
-          n.ox = (n.ox / offsetMag) * maxOffset;
-          n.oy = (n.oy / offsetMag) * maxOffset;
-        }
+        // Organic wobble scaled to the expansive ring radius
+        const edgeWobble = noise2D(nx * 1.5 + 18.4, ny * 1.5 + timeHalf * 0.5);
+        const distWarped = dist + edgeWobble * (ringRadius * 0.14);
 
-        // Fast attack on hover, soft linger on exit
-        const hoverRate = targetHover > n.hoverIntensity ? 0.28 : 0.09;
-        n.hoverIntensity +=
-          (targetHover - n.hoverIntensity) * (1 - Math.pow(1 - hoverRate, dt));
-      }
+        // Dual ring bands (wide outer swell + sweeping crest) matching antigravity.google
+        const outerBand =
+          smoothstep(ringRadius - ringWidth * 1.75, ringRadius, dist) -
+          smoothstep(ringRadius, ringRadius + ringWidth, distWarped);
 
-      // Draw triangulated constellation lines between nearby nodes
-      const maxLinkSq = maxLinkDistance * maxLinkDistance;
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        const ax = a.x + a.ox;
-        const ay = a.y + a.oy;
+        const crestBand =
+          smoothstep(ringRadius - ringWidth2 * 1.9, ringRadius, dist) -
+          smoothstep(ringRadius, ringRadius + ringWidth2, distWarped);
 
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const bx = b.x + b.ox;
-          const by = b.y + b.oy;
-          const dx = ax - bx;
-          const dy = ay - by;
-          const distSq = dx * dx + dy * dy;
+        const innerAura = smoothstep(ringRadius + ringWidth2, ringRadius * 0.2, dist);
 
-          if (distSq < maxLinkSq) {
-            const dist = Math.sqrt(distSq);
-            const distRatio = 1 - dist / maxLinkDistance;
-            const smoothDist = distRatio * distRatio;
-            const avgDepth = (a.depth + b.depth) * 0.5;
-            const hoverBoost = (a.hoverIntensity + b.hoverIntensity) * 0.5;
+        const tOuter = outerBand * outerBand;
+        const tCrest = crestBand * crestBand * crestBand;
 
-            // Quiet baseline; gently illuminates nearby mesh on hover
-            const baseAlpha = (isDark ? 0.05 : 0.085) * avgDepth;
-            const hoverAlpha = (isDark ? 0.145 : 0.19) * hoverBoost;
-            const lineAlpha = (baseAlpha + hoverAlpha) * smoothDist;
+        // Ambient breathing ripples across the full field
+        const ambientWave =
+          (noise2D(nx * 2.2 + 31.2, ny * 2.2 + timeHalf * 0.42) + 1) * 0.5;
+        const ambientScale = 0.13 + ambientWave * ambientWave * 0.2;
 
-            if (lineAlpha > 0.004) {
-              ctx.beginPath();
-              ctx.moveTo(ax, ay);
-              ctx.lineTo(bx, by);
-              ctx.strokeStyle = `rgba(${rgb}, ${lineAlpha.toFixed(4)})`;
-              ctx.lineWidth = 0.55 + hoverBoost * 0.35;
-              ctx.stroke();
-            }
-          }
+        // Combine ambient field with expansive cursor ring energy
+        const ringBoost = 0.6 + pointer.activity * 0.4;
+        const ringEnergy =
+          (tOuter * 0.52 + tCrest * 1.15 + innerAura * 0.15) * ringBoost;
+
+        const targetScale = Math.min(1.15, ambientScale + ringEnergy);
+        dot.scale += (targetScale - dot.scale) * scaleRate;
+
+        // Gentle radial ripple displacement along the ring crest (damps smoothly back)
+        dot.ox *= dispDecay;
+        dot.oy *= dispDecay;
+        if (dist > 1 && tCrest > 0.005) {
+          const push = Math.pow(tCrest, 0.7) * ringDisplacement * ringBoost;
+          dot.ox += ((dx / dist) * push - dot.ox) * 0.24 * dt;
+          dot.oy += ((dy / dist) * push - dot.oy) * 0.24 * dt;
         }
 
-        // Delicate, tapered filaments linking hovered nodes toward cursor
-        if (pointer.presence > 0.01 && a.hoverIntensity > 0.08) {
-          const filamentAlpha =
-            a.hoverIntensity *
-            a.hoverIntensity *
-            (isDark ? 0.12 : 0.16) *
-            a.depth;
+        const drawX = currX + dot.ox;
+        const drawY = currY + dot.oy;
 
-          if (filamentAlpha > 0.005) {
-            ctx.beginPath();
-            ctx.moveTo(ax, ay);
-            ctx.lineTo(pointer.x, pointer.y);
-            ctx.strokeStyle = `rgba(${rgb}, ${filamentAlpha.toFixed(4)})`;
-            ctx.lineWidth = 0.55;
-            ctx.stroke();
-          }
+        const s = dot.scale;
+        if (s < 0.08) continue;
+
+        // Subtle opacity curve tailored for dark & light modes
+        const visibility = smoothstep(0.08, 0.28, s);
+        const energyNorm = Math.min(1, Math.max(0, (s - 0.2) / 0.85));
+        const alpha = isDark
+          ? (0.07 + energyNorm * 0.34) * visibility
+          : (0.07 + energyNorm * 0.32) * visibility;
+
+        if (alpha < 0.01) continue;
+
+        // Slow spatial color noise blending monochrome tones with a whisper of cool slate-blue
+        const cNoise =
+          (noise2D(nx * 1.9 + 74.6, ny * 1.9 + timeHalf * 0.4) + 1) * 0.5;
+        const progress = smoothstep(0.1, 0.85, cNoise * 0.65 + energyNorm * 0.35);
+
+        let r: number;
+        let g: number;
+        let b: number;
+        if (progress < 0.72) {
+          const k = progress / 0.72;
+          r = lerp(palette.c1[0], palette.c2[0], k);
+          g = lerp(palette.c1[1], palette.c2[1], k);
+          b = lerp(palette.c1[2], palette.c2[2], k);
+        } else {
+          const k = (progress - 0.72) / 0.28;
+          r = lerp(palette.c2[0], palette.c3[0], k);
+          g = lerp(palette.c2[1], palette.c3[1], k);
+          b = lerp(palette.c2[2], palette.c3[2], k);
         }
-      }
 
-      // Draw crisp HiDPI constellation nodes
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        const nx = n.x + n.ox;
-        const ny = n.y + n.oy;
-        const baseNodeAlpha = (isDark ? 0.13 : 0.2) * n.depth;
-        const hoverNodeAlpha = (isDark ? 0.34 : 0.38) * n.hoverIntensity;
-        const alpha = Math.min(0.58, baseNodeAlpha + hoverNodeAlpha);
-        const r = n.radius + n.hoverIntensity * 0.65;
+        // Radial orientation toward/away from ring center + subtle organic angle sway
+        const angleSway =
+          noise2D(nx * 5.5 + 18.4, ny * 5.5 + elapsed * 0.45) * 0.42;
+        const angle = Math.atan2(drawY - pointer.ringY, drawX - pointer.ringX) + angleSway;
 
-        ctx.beginPath();
-        ctx.arc(nx, ny, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(4)})`;
-        ctx.fill();
+        // Morph from crisp micro-dot at ambient scale to oriented rounded capsule along the ring
+        const thickness = 1.05 + energyNorm * 1.05 + dot.seed * 0.25;
+        const halfLen = energyNorm * (1.85 + dot.seed * 0.7);
+
+        ctx.strokeStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha.toFixed(4)})`;
+        ctx.lineWidth = thickness;
+
+        if (halfLen < 0.35) {
+          // Tiny crisp dot when resting in ambient field
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, thickness * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Oriented Antigravity micro-capsule/dash aligned radially around the ring
+          const cosA = Math.cos(angle) * halfLen;
+          const sinA = Math.sin(angle) * halfLen;
+          ctx.beginPath();
+          ctx.moveTo(drawX - cosA, drawY - sinA);
+          ctx.lineTo(drawX + cosA, drawY + sinA);
+          ctx.stroke();
+        }
       }
 
       animationFrameId = requestAnimationFrame(render);
@@ -322,80 +440,86 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = ({
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
     >
-      {/* Tactile Paper Color & Grain Texture in Both Dark & Light Modes */}
-      {theme === 'light' ? (
-        <>
-          <div
-            className="absolute inset-0 bg-[#F6F6F6]"
-            style={{
-              backgroundImage:
-                "url('/assets/aistudio/paper_texture_seamless.png'), url('/assets/aistudio/Screenshot_2026-11-03_at_3.19.17_PM_6c645848.png')",
-              backgroundRepeat: 'repeat',
-              backgroundSize: '640px 640px',
-            }}
-          />
-          {/* Fine Micro-Fiber Paper Tooth Overlay for Light Paper */}
-          <svg className="absolute inset-0 w-full h-full opacity-[0.22] mix-blend-multiply">
-            <filter id="fine-paper-grain-light">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.85"
-                numOctaves="4"
-                stitchTiles="stitch"
-              />
-              <feColorMatrix
-                type="matrix"
-                values="0 0 0 0 0.96
-                        0 0 0 0 0.96
-                        0 0 0 0 0.96
-                        0 0 0 0.35 0"
-              />
-            </filter>
-            <rect
-              width="100%"
-              height="100%"
-              filter="url(#fine-paper-grain-light)"
+      {/* Tactile Paper Color & Grain Texture — both layers stay pre-mounted for zero-stutter theme switches */}
+      <div
+        className={`absolute inset-0 will-change-[opacity] ${
+          theme === 'light' ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div
+          className="absolute inset-0 bg-[#F6F6F6]"
+          style={{
+            backgroundImage:
+              "url('/assets/aistudio/paper_texture_seamless.png'), url('/assets/aistudio/Screenshot_2026-11-03_at_3.19.17_PM_6c645848.png')",
+            backgroundRepeat: 'repeat',
+            backgroundSize: '640px 640px',
+          }}
+        />
+        {/* Fine Micro-Fiber Paper Tooth Overlay for Light Paper */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.22] mix-blend-multiply">
+          <filter id="fine-paper-grain-light">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.85"
+              numOctaves="4"
+              stitchTiles="stitch"
             />
-          </svg>
-        </>
-      ) : (
-        <>
-          <div
-            className="absolute inset-0 bg-[#0F0F10]"
-            style={{
-              backgroundImage:
-                "url('/assets/aistudio/paper_texture_dark_seamless.png')",
-              backgroundRepeat: 'repeat',
-              backgroundSize: '640px 640px',
-            }}
-          />
-          {/* Fine Micro-Fiber Paper Tooth Overlay for Matte Black Cardstock Paper */}
-          <svg className="absolute inset-0 w-full h-full opacity-[0.18] mix-blend-screen">
-            <filter id="fine-paper-grain-dark">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.85"
-                numOctaves="4"
-                stitchTiles="stitch"
-              />
-              <feColorMatrix
-                type="matrix"
-                values="0 0 0 0 0.14
-                        0 0 0 0 0.14
-                        0 0 0 0 0.15
-                        0 0 0 0.32 0"
-              />
-            </filter>
-            <rect
-              width="100%"
-              height="100%"
-              filter="url(#fine-paper-grain-dark)"
+            <feColorMatrix
+              type="matrix"
+              values="0 0 0 0 0.96
+                      0 0 0 0 0.96
+                      0 0 0 0 0.96
+                      0 0 0 0.35 0"
             />
-          </svg>
-        </>
-      )}
+          </filter>
+          <rect
+            width="100%"
+            height="100%"
+            filter="url(#fine-paper-grain-light)"
+          />
+        </svg>
+      </div>
 
-      {/* Interactive Constellation / Particle Canvas */}
+      <div
+        className={`absolute inset-0 will-change-[opacity] ${
+          theme === 'dark' ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div
+          className="absolute inset-0 bg-[#0F0F10]"
+          style={{
+            backgroundImage:
+              "url('/assets/aistudio/paper_texture_dark_seamless.png')",
+            backgroundRepeat: 'repeat',
+            backgroundSize: '640px 640px',
+          }}
+        />
+        {/* Fine Micro-Fiber Paper Tooth Overlay for Matte Black Cardstock Paper */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.18] mix-blend-screen">
+          <filter id="fine-paper-grain-dark">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.85"
+              numOctaves="4"
+              stitchTiles="stitch"
+            />
+            <feColorMatrix
+              type="matrix"
+              values="0 0 0 0 0.14
+                      0 0 0 0 0.14
+                      0 0 0 0 0.15
+                      0 0 0 0.32 0"
+            />
+          </filter>
+          <rect
+            width="100%"
+            height="100%"
+            filter="url(#fine-paper-grain-dark)"
+          />
+        </svg>
+      </div>
+
+      {/* Interactive Antigravity-Inspired Organic Dots Field Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
     </div>
   );
