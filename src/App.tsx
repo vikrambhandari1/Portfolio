@@ -468,7 +468,141 @@ export default function App() {
 
   const isDark = theme === 'dark';
 
+  // Prevent double/triple-click and outside-content text selection on mouse/trackpad
+  // while keeping desktop click-press-drag and touch press-and-hold selection fully intact.
+  useEffect(() => {
+    let lastTouchTime = 0;
+    let lastPointerType = 'mouse';
+    let multiClickBlocked = false;
+    let dragStartedInsideContent = false;
+    let resetBlockTimer: number | null = null;
+
+    const isTouchInteraction = () =>
+      lastPointerType === 'touch' || Date.now() - lastTouchTime < 800;
+
+    const getTargetElement = (target: EventTarget | null): Element | null => {
+      if (target instanceof Element) return target;
+      if (target instanceof Node) return target.parentElement;
+      return null;
+    };
+
+    const isEditableTarget = (target: EventTarget | null): boolean => {
+      const el = getTargetElement(target);
+      if (!el) return false;
+      const tag = el.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        (el as HTMLElement).isContentEditable ||
+        Boolean(el.closest('input, textarea, [contenteditable="true"]'))
+      );
+    };
+
+    const isInsideSelectableContent = (target: EventTarget | null): boolean => {
+      const el = getTargetElement(target);
+      if (!el) return false;
+      return Boolean(el.closest('[data-selectable-content="true"]'));
+    };
+
+    const handleTouchStart = () => {
+      lastTouchTime = Date.now();
+      lastPointerType = 'touch';
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      lastPointerType = e.pointerType || 'mouse';
+      if (e.pointerType === 'touch') {
+        lastTouchTime = Date.now();
+      }
+    };
+
+    const handleMouseDown = (e: MouseEvent) => {
+      if (isTouchInteraction() || isEditableTarget(e.target)) return;
+      if (e.button !== 0) return;
+
+      if (resetBlockTimer !== null) {
+        window.clearTimeout(resetBlockTimer);
+        resetBlockTimer = null;
+      }
+
+      const insideContent = isInsideSelectableContent(e.target);
+
+      // Block double-click, triple-click, or rapid multi-click word/line selection
+      if (e.detail >= 2) {
+        multiClickBlocked = true;
+        dragStartedInsideContent = false;
+        e.preventDefault();
+        window.getSelection()?.removeAllRanges();
+        return;
+      }
+
+      multiClickBlocked = false;
+      dragStartedInsideContent = insideContent;
+
+      // Clicking outside the readable content area clears any existing selection and cannot start a new one
+      if (!insideContent) {
+        window.getSelection()?.removeAllRanges();
+      }
+    };
+
+    const handleSelectStart = (e: Event) => {
+      if (isTouchInteraction() || isEditableTarget(e.target)) return;
+
+      if (
+        multiClickBlocked ||
+        !dragStartedInsideContent ||
+        !isInsideSelectableContent(e.target)
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    const handleDoubleClick = (e: MouseEvent) => {
+      if (isTouchInteraction() || isEditableTarget(e.target)) return;
+      e.preventDefault();
+      window.getSelection()?.removeAllRanges();
+    };
+
+    const handleMouseUp = () => {
+      if (multiClickBlocked) {
+        resetBlockTimer = window.setTimeout(() => {
+          multiClickBlocked = false;
+          resetBlockTimer = null;
+        }, 0);
+      }
+    };
+
+    document.addEventListener('touchstart', handleTouchStart, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('pointerdown', handlePointerDown, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('mousedown', handleMouseDown, true);
+    document.addEventListener('selectstart', handleSelectStart, true);
+    document.addEventListener('dblclick', handleDoubleClick, true);
+    document.addEventListener('mouseup', handleMouseUp, true);
+
+    return () => {
+      if (resetBlockTimer !== null) {
+        window.clearTimeout(resetBlockTimer);
+      }
+      document.removeEventListener('touchstart', handleTouchStart, true);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('mousedown', handleMouseDown, true);
+      document.removeEventListener('selectstart', handleSelectStart, true);
+      document.removeEventListener('dblclick', handleDoubleClick, true);
+      document.removeEventListener('mouseup', handleMouseUp, true);
+    };
+  }, []);
+
   const handleCopyEmail = () => {
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) {
+      return;
+    }
     try {
       navigator.clipboard.writeText(DESIGNER_INFO.email);
       setCopiedEmail(true);
@@ -593,7 +727,7 @@ export default function App() {
     <div
       ref={scrollContainerRef}
       onScroll={handleCaseStudyScroll}
-      className={`relative w-full no-scrollbar font-sans text-[15px] leading-[1.6] ${bgClass} ${
+      className={`relative w-full no-scrollbar select-none font-sans text-[15px] leading-[1.6] ${bgClass} ${
         activeProject
           ? 'h-screen overflow-y-auto'
           : 'min-h-dvh overflow-y-auto py-12 md:py-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
@@ -815,7 +949,10 @@ export default function App() {
             </aside>
 
             {/* CENTER CASE STUDY BODY COLUMN (Rolls down to clicked topic with Lenis inertial smooth scroll) */}
-            <div className="w-full max-w-[560px] mx-auto px-6 pt-10 lg:pt-[72px] pb-36 space-y-16">
+            <div
+              data-selectable-content="true"
+              className="w-full max-w-[560px] mx-auto px-6 pt-10 lg:pt-[72px] pb-36 space-y-16 select-text"
+            >
               {activeProject.id === 'security-place' ? (
                 <SecurityPlaceCaseStudy theme={theme} />
               ) : activeProject.id === 'kept-health' ? (
@@ -880,7 +1017,10 @@ export default function App() {
           /* ===============================================================
              MAIN SINGLE-SCREEN BENJI.ORG VIEW (ZERO SCROLL ON DESKTOP)
           =============================================================== */
-          <main className="relative z-10 w-full max-w-[560px] mx-auto px-6">
+          <main
+            data-selectable-content="true"
+            className="relative z-10 w-full max-w-[560px] mx-auto px-6 select-text"
+          >
             <motion.div
               key="home-view"
               initial={{ opacity: 0, y: 10 }}
@@ -1324,7 +1464,7 @@ export default function App() {
                     onMouseEnter={() => setHoveredFooterId('email')}
                     onFocus={() => setHoveredFooterId('email')}
                     onBlur={() => setHoveredFooterId(null)}
-                    className={`relative px-2 py-1 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
+                    className={`relative px-2 py-1 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 select-text transition-all duration-200 cursor-pointer ${
                       hoveredFooterId === 'email'
                         ? `${highlightText} font-medium`
                         : hoveredFooterId !== null
@@ -1343,7 +1483,7 @@ export default function App() {
                         }}
                       />
                     )}
-                    <span>{DESIGNER_INFO.email}</span>
+                    <span className="select-text">{DESIGNER_INFO.email}</span>
                     <motion.span
                       animate={{
                         scale:
