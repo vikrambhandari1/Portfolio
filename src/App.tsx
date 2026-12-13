@@ -869,7 +869,7 @@ export default function App() {
           : 'min-h-dvh overflow-y-auto py-12 md:py-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
       }`}
     >
-      {/* Static Tactile Paper Background & Greyscale Pied Flycatcher (Homepage only) */}
+      {/* Minimal Winter Frosted Paper Backdrop & Compact Pied Flycatcher (Homepage only) */}
       {!activeProject && <ConstellationCanvas theme={theme} />}
       {!activeProject && (
         <PiedFlycatcher theme={theme} behindContent={isConnectOpen} />
@@ -1415,8 +1415,8 @@ export default function App() {
                         onMouseLeave={() => setHoveredSocialId(null)}
                         className={`w-full p-2 rounded-2xl backdrop-blur-2xl backdrop-saturate-[1.7] flex flex-col gap-1 ${
                           isDark
-                            ? 'bg-[#18181B]/92 border border-white/[0.11] shadow-[0_0_0_0.5px_rgba(255,255,255,0.06),0_6px_16px_rgba(0,0,0,0.4),0_20px_44px_-10px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(255,255,255,0.12)]'
-                            : 'bg-[#FDFDFB]/92 border border-black/[0.08] shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_4px_12px_rgba(0,0,0,0.06),0_18px_40px_-10px_rgba(0,0,0,0.16),inset_0_1px_1px_rgba(255,255,255,0.95)]'
+                            ? 'bg-[#17191D]/92 border border-sky-100/[0.13] shadow-[0_0_0_0.5px_rgba(206,226,248,0.07),0_6px_16px_rgba(0,0,0,0.4),0_20px_44px_-10px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(224,238,255,0.14)]'
+                            : 'bg-[#FBFDFE]/92 border border-slate-400/[0.18] shadow-[0_0_0_0.5px_rgba(148,172,202,0.09),0_4px_12px_rgba(15,23,42,0.06),0_18px_40px_-10px_rgba(15,23,42,0.14),inset_0_1px_1px_rgba(255,255,255,0.96)]'
                         }`}
                       >
                         {elsewhereLinks.map((item, idx) => {
