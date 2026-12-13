@@ -12,6 +12,9 @@ import {
   Moon,
   Copy,
   Check,
+  FileText,
+  ArrowUpRight,
+  Download,
 } from 'lucide-react';
 import {
   DESIGNER_INFO,
@@ -24,6 +27,7 @@ import {
   NanotechThemeTransition,
   ThemeTransitionWave,
 } from './components/NanotechThemeTransition.tsx';
+import { BottomScrollIsland } from './components/BottomScrollIsland.tsx';
 import {
   SecurityPlaceCaseStudy,
   SECURITY_PLACE_TOPICS,
@@ -232,6 +236,42 @@ export default function App() {
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>('overview');
+  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia('(hover: none), (pointer: coarse)').matches ||
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0
+    );
+  });
+
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const syncTouchState = () => {
+      const detected =
+        mq.matches ||
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0;
+      setIsTouchDevice((prev) => prev || detected);
+    };
+    const markTouch = () => {
+      setIsTouchDevice(true);
+      setIsThemeHovered(false);
+      setIsIndexHovered(false);
+      setHoveredFooterId(null);
+    };
+
+    syncTouchState();
+    mq.addEventListener('change', syncTouchState);
+    window.addEventListener('touchstart', markTouch, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      mq.removeEventListener('change', syncTouchState);
+      window.removeEventListener('touchstart', markTouch, true);
+    };
+  }, []);
 
   const waveCounterRef = useRef(0);
 
@@ -263,7 +303,29 @@ export default function App() {
   const scrollContentRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const connectMenuRef = useRef<HTMLDivElement | null>(null);
+  const elsewhereCloseTimerRef = useRef<number | null>(null);
   const isProgrammaticScrollRef = useRef(false);
+
+  const openElsewhereMenu = useCallback(() => {
+    if (elsewhereCloseTimerRef.current !== null) {
+      window.clearTimeout(elsewhereCloseTimerRef.current);
+      elsewhereCloseTimerRef.current = null;
+    }
+    setHoveredFooterId('elsewhere');
+    setIsConnectOpen(true);
+  }, []);
+
+  const scheduleCloseElsewhereMenu = useCallback(() => {
+    if (elsewhereCloseTimerRef.current !== null) {
+      window.clearTimeout(elsewhereCloseTimerRef.current);
+    }
+    elsewhereCloseTimerRef.current = window.setTimeout(() => {
+      setIsConnectOpen(false);
+      setHoveredSocialId(null);
+      setHoveredFooterId((prev) => (prev === 'elsewhere' ? null : prev));
+      elsewhereCloseTimerRef.current = null;
+    }, 115);
+  }, []);
 
   const projectSections = useMemo(
     () => (activeProject ? getSectionsForProject(activeProject) : []),
@@ -282,23 +344,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
+    const handleOutsidePointer = (e: PointerEvent) => {
       if (
         connectMenuRef.current &&
         !connectMenuRef.current.contains(e.target as Node)
       ) {
         setIsConnectOpen(false);
+        setHoveredSocialId(null);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsConnectOpen(false);
+        setHoveredSocialId(null);
       }
     };
-    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('pointerdown', handleOutsidePointer);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
+      if (elsewhereCloseTimerRef.current !== null) {
+        window.clearTimeout(elsewhereCloseTimerRef.current);
+      }
+      document.removeEventListener('pointerdown', handleOutsidePointer);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -644,7 +711,14 @@ export default function App() {
     ? 'bg-white/[0.03] border border-white/[0.06]'
     : 'bg-black/[0.025] border border-black/[0.05]';
 
-  const connectSocialLinks = [
+  const elsewhereLinks: Array<{
+    id: string;
+    label: string;
+    href: string;
+    download?: string;
+    isResume?: boolean;
+    icon: React.ReactNode;
+  }> = [
     {
       id: 'linkedin',
       label: 'LinkedIn',
@@ -711,15 +785,13 @@ export default function App() {
         </svg>
       ),
     },
-  ];
-
-  const footerLinks = [
     {
       id: 'resume',
       label: 'Resume',
-      tooltip: 'Download PDF',
       href: DESIGNER_INFO.resumePdfUrl,
       download: 'Vikram_Bhandari_2026.pdf',
+      isResume: true,
+      icon: <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />,
     },
   ];
 
@@ -792,7 +864,7 @@ export default function App() {
               </motion.button>
 
               <AnimatePresence>
-                {isThemeHovered && (
+                {!isTouchDevice && isThemeHovered && (
                   <motion.div
                     initial={{ opacity: 0, y: -6, scale: 0.9, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, y: 6, scale: 1, filter: 'blur(0px)' }}
@@ -811,9 +883,9 @@ export default function App() {
               </AnimatePresence>
             </div>
 
-            {/* LEFT FIXED INDEX SIDEBAR (High contrast between selected & non-selected tabs across all work contexts) */}
-            <aside className="px-6 pt-10 lg:p-0 lg:fixed lg:top-[72px] lg:left-10 xl:left-14 lg:w-48 z-20">
-              <div className="max-w-[560px] mx-auto lg:max-w-none">
+            {/* LEFT FIXED INDEX SIDEBAR (Desktop xl+ only; replaced by BottomScrollIsland on mobile & iPad/tablet) */}
+            <aside className="hidden xl:block xl:fixed xl:top-[72px] xl:left-14 xl:w-48 z-20">
+              <div className="max-w-none">
                 {/* ↩ Index button with floating pill tooltip */}
                 <div
                   className="relative inline-flex items-center"
@@ -846,7 +918,7 @@ export default function App() {
                   </motion.button>
 
                   <AnimatePresence>
-                    {isIndexHovered && (
+                    {!isTouchDevice && isIndexHovered && (
                       <motion.div
                         initial={{
                           opacity: 0,
@@ -951,7 +1023,7 @@ export default function App() {
             {/* CENTER CASE STUDY BODY COLUMN (Rolls down to clicked topic with Lenis inertial smooth scroll) */}
             <div
               data-selectable-content="true"
-              className="w-full max-w-[560px] mx-auto px-6 pt-10 lg:pt-[72px] pb-36 space-y-16 select-text"
+              className="w-full max-w-[560px] mx-auto px-6 pt-16 xl:pt-[72px] pb-36 space-y-16 select-text"
             >
               {activeProject.id === 'security-place' ? (
                 <SecurityPlaceCaseStudy theme={theme} />
@@ -1075,7 +1147,7 @@ export default function App() {
                   </motion.button>
 
                   <AnimatePresence>
-                    {isThemeHovered && (
+                    {!isTouchDevice && isThemeHovered && (
                       <motion.div
                         initial={{
                           opacity: 0,
@@ -1201,53 +1273,68 @@ export default function App() {
                 </div>
               </section>
 
-              {/* 4. Minimal Connect Bar (Find Me On [LinkedIn, Instagram, X, Medium], Resume on left; Email opposite on right) */}
+              {/* 4. Minimal Connect Bar (Elsewhere [LinkedIn, Instagram, X, Medium, Resume] on left; Email opposite on right) */}
               <footer
-                onMouseLeave={() => setHoveredFooterId(null)}
-                className={`pt-4 border-t ${borderClass} flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2 gap-x-3 text-[12.5px] sm:text-[13px]`}
+                onMouseLeave={() => {
+                  if (!isTouchDevice) setHoveredFooterId(null);
+                }}
+                className={`pt-4 border-t ${borderClass} flex flex-nowrap items-center justify-between gap-2 text-[12px] sm:text-[13px]`}
               >
-                <div className="flex items-center gap-1 -ml-1.5 shrink-0">
-                  {/* Find Me On Trigger & Popover Menu with Video-Inspired Hover Pill & Blur-Spring Entrance */}
+                <div className="flex items-center -ml-2 shrink-0">
+                  {/* Elsewhere Trigger & Ultra-Smooth Liquid-Glass Popover Menu */}
                   <div
                     ref={connectMenuRef}
                     className="relative"
                     onMouseEnter={() => {
-                      setHoveredFooterId('connect');
-                      setIsConnectOpen(true);
+                      if (!isTouchDevice) openElsewhereMenu();
                     }}
                     onMouseLeave={() => {
-                      setIsConnectOpen(false);
-                      setHoveredSocialId(null);
+                      if (!isTouchDevice) scheduleCloseElsewhereMenu();
                     }}
                   >
                     <motion.button
                       whileTap={{ scale: 0.96 }}
                       type="button"
-                      onClick={() => setIsConnectOpen((prev) => !prev)}
-                      onFocus={() => setHoveredFooterId('connect')}
-                      onBlur={() => setHoveredFooterId(null)}
+                      onClick={() => {
+                        if (elsewhereCloseTimerRef.current !== null) {
+                          window.clearTimeout(elsewhereCloseTimerRef.current);
+                          elsewhereCloseTimerRef.current = null;
+                        }
+                        setIsConnectOpen((prev) => {
+                          const next = !prev;
+                          if (!next) setHoveredSocialId(null);
+                          return next;
+                        });
+                      }}
+                      onFocus={() => {
+                        if (!isTouchDevice) setHoveredFooterId('elsewhere');
+                      }}
+                      onBlur={() => {
+                        if (!isTouchDevice) setHoveredFooterId(null);
+                      }}
                       aria-expanded={isConnectOpen}
-                      aria-haspopup="true"
-                      className={`relative px-2 py-1 rounded-md whitespace-nowrap transition-colors duration-200 cursor-pointer ${
-                        hoveredFooterId === 'connect' || isConnectOpen
+                      aria-haspopup="menu"
+                      className={`relative px-2 py-1 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                        hoveredFooterId === 'elsewhere' || isConnectOpen
                           ? `${highlightText} font-medium`
                           : hoveredFooterId !== null
                           ? `${mutedText} opacity-40`
                           : mutedText
                       }`}
                     >
-                      {(hoveredFooterId === 'connect' || isConnectOpen) && (
+                      {(hoveredFooterId === 'elsewhere' || isConnectOpen) && (
                         <motion.span
                           layoutId="footer-hover-pill"
                           className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
                           transition={{
                             type: 'spring',
-                            stiffness: 440,
-                            damping: 30,
+                            stiffness: 420,
+                            damping: 32,
+                            mass: 0.65,
                           }}
                         />
                       )}
-                      <span>Find Me On</span>
+                      <span>Elsewhere</span>
                     </motion.button>
 
                     <AnimatePresence>
@@ -1256,8 +1343,8 @@ export default function App() {
                           initial={{
                             opacity: 0,
                             y: 8,
-                            scale: 0.92,
-                            filter: 'blur(6px)',
+                            scale: 0.94,
+                            filter: 'blur(5px)',
                           }}
                           animate={{
                             opacity: 1,
@@ -1268,108 +1355,152 @@ export default function App() {
                           exit={{
                             opacity: 0,
                             y: 6,
-                            scale: 0.94,
+                            scale: 0.95,
                             filter: 'blur(4px)',
                           }}
                           transition={{
                             type: 'spring',
-                            stiffness: 460,
-                            damping: 26,
-                            mass: 0.65,
+                            stiffness: 420,
+                            damping: 30,
+                            mass: 0.68,
                           }}
                           className="absolute left-0 bottom-full pb-2.5 z-40 origin-bottom-left"
                         >
                           <div
+                            role="menu"
+                            aria-label="Elsewhere links"
                             onMouseLeave={() => setHoveredSocialId(null)}
-                            className={`min-w-[152px] p-1.5 rounded-2xl backdrop-blur-xl flex flex-col gap-0.5 ${
+                            className={`min-w-[172px] p-1.5 rounded-2xl backdrop-blur-2xl backdrop-saturate-[1.7] flex flex-col gap-0.5 ${
                               isDark
-                                ? 'bg-[#18181B]/95 border border-white/[0.1] shadow-[0_10px_30px_rgba(0,0,0,0.55)]'
-                                : 'bg-[#FFFFFF]/95 border border-black/[0.08] shadow-[0_10px_28px_rgba(0,0,0,0.12)]'
+                                ? 'bg-[#18181B]/92 border border-white/[0.11] shadow-[0_0_0_0.5px_rgba(255,255,255,0.06),0_6px_16px_rgba(0,0,0,0.4),0_20px_44px_-10px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(255,255,255,0.12)]'
+                                : 'bg-[#FDFDFB]/92 border border-black/[0.08] shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_4px_12px_rgba(0,0,0,0.06),0_18px_40px_-10px_rgba(0,0,0,0.16),inset_0_1px_1px_rgba(255,255,255,0.95)]'
                             }`}
                           >
-                            {connectSocialLinks.map((social, idx) => {
-                              const isSocialHovered =
-                                hoveredSocialId === social.id;
-                              const isSocialDimmed =
-                                hoveredSocialId !== null && !isSocialHovered;
+                            {elsewhereLinks.map((item, idx) => {
+                              const isItemHovered =
+                                hoveredSocialId === item.id;
+                              const isItemDimmed =
+                                hoveredSocialId !== null && !isItemHovered;
                               return (
-                                <motion.a
-                                  key={social.id}
-                                  href={social.href}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  initial={{ opacity: 0, y: 4 }}
-                                  animate={{
-                                    opacity: isSocialDimmed ? 0.5 : 1,
-                                    y: 0,
-                                  }}
-                                  transition={{
-                                    opacity: { duration: 0.14 },
-                                    y: {
-                                      delay: idx * 0.025,
-                                      type: 'spring',
-                                      stiffness: 460,
-                                      damping: 28,
-                                    },
-                                  }}
-                                  onMouseEnter={() =>
-                                    setHoveredSocialId(social.id)
-                                  }
-                                  onFocus={() => setHoveredSocialId(social.id)}
-                                  onBlur={() => setHoveredSocialId(null)}
-                                  onClick={() => setIsConnectOpen(false)}
-                                  className={`relative px-2.5 py-1.5 rounded-xl flex items-center gap-2.5 text-[12.5px] transition-colors duration-150 ${
-                                    isSocialHovered
-                                      ? isDark
-                                        ? 'text-[#FFFFFF]'
-                                        : 'text-[#09090B]'
-                                      : isDark
-                                      ? 'text-[#A1A1AA]'
-                                      : 'text-[#52525B]'
-                                  }`}
-                                >
-                                  {isSocialHovered && (
-                                    <motion.span
-                                      layoutId="connect-social-hover-pill"
-                                      className={`absolute inset-0 rounded-xl -z-10 ${
+                                <React.Fragment key={item.id}>
+                                  {item.isResume && (
+                                    <div
+                                      aria-hidden="true"
+                                      className={`mx-2 my-1 h-px ${
                                         isDark
-                                          ? 'bg-white/[0.09]'
-                                          : 'bg-black/[0.06]'
+                                          ? 'bg-white/[0.08]'
+                                          : 'bg-black/[0.07]'
                                       }`}
-                                      transition={{
-                                        type: 'spring',
-                                        stiffness: 460,
-                                        damping: 30,
-                                        mass: 0.6,
-                                      }}
                                     />
                                   )}
-                                  <motion.span
+                                  <motion.a
+                                    role="menuitem"
+                                    href={item.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    download={item.download}
+                                    initial={{ opacity: 0, y: 4 }}
                                     animate={{
-                                      scale: isSocialHovered ? 1.12 : 1,
-                                      y: isSocialHovered ? -0.5 : 0,
+                                      opacity: isItemDimmed ? 0.5 : 1,
+                                      y: 0,
                                     }}
                                     transition={{
-                                      type: 'spring',
-                                      stiffness: 460,
-                                      damping: 22,
+                                      opacity: { duration: 0.16 },
+                                      y: {
+                                        delay: idx * 0.022,
+                                        duration: 0.3,
+                                        ease: [0.22, 1, 0.36, 1],
+                                      },
                                     }}
-                                    className="inline-flex items-center justify-center"
-                                  >
-                                    {social.icon}
-                                  </motion.span>
-                                  <motion.span
-                                    animate={{ x: isSocialHovered ? 2 : 0 }}
-                                    transition={{
-                                      type: 'spring',
-                                      stiffness: 440,
-                                      damping: 26,
+                                    whileTap={{ scale: 0.98 }}
+                                    onMouseEnter={() => {
+                                      if (!isTouchDevice) {
+                                        setHoveredSocialId(item.id);
+                                      }
                                     }}
-                                    className="font-medium"
+                                    onFocus={() => setHoveredSocialId(item.id)}
+                                    onBlur={() => setHoveredSocialId(null)}
+                                    onClick={() => {
+                                      setIsConnectOpen(false);
+                                      setHoveredSocialId(null);
+                                    }}
+                                    className={`relative px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-3 text-[12.5px] transition-colors duration-150 ${
+                                      isItemHovered
+                                        ? isDark
+                                          ? 'text-[#FFFFFF]'
+                                          : 'text-[#09090B]'
+                                        : isDark
+                                        ? 'text-[#A1A1AA]'
+                                        : 'text-[#52525B]'
+                                    }`}
                                   >
-                                    {social.label}
-                                  </motion.span>
-                                </motion.a>
+                                    {isItemHovered && (
+                                      <motion.span
+                                        layoutId="elsewhere-row-pill"
+                                        className={`absolute inset-0 rounded-xl -z-10 ${
+                                          isDark
+                                            ? 'bg-white/[0.09]'
+                                            : 'bg-black/[0.055]'
+                                        }`}
+                                        transition={{
+                                          type: 'spring',
+                                          stiffness: 480,
+                                          damping: 34,
+                                          mass: 0.55,
+                                        }}
+                                      />
+                                    )}
+                                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                                      <motion.span
+                                        animate={{
+                                          scale: isItemHovered ? 1.08 : 1,
+                                          y: isItemHovered ? -0.5 : 0,
+                                        }}
+                                        transition={{
+                                          type: 'spring',
+                                          stiffness: 440,
+                                          damping: 26,
+                                        }}
+                                        className="inline-flex items-center justify-center shrink-0"
+                                      >
+                                        {item.icon}
+                                      </motion.span>
+                                      <motion.span
+                                        animate={{ x: isItemHovered ? 2 : 0 }}
+                                        transition={{
+                                          type: 'spring',
+                                          stiffness: 440,
+                                          damping: 28,
+                                        }}
+                                        className="font-medium truncate"
+                                      >
+                                        {item.label}
+                                      </motion.span>
+                                    </span>
+
+                                    <motion.span
+                                      animate={{
+                                        opacity: isItemHovered
+                                          ? 0.7
+                                          : item.isResume
+                                          ? 0.45
+                                          : 0,
+                                        x: isItemHovered ? 0 : -2,
+                                      }}
+                                      transition={{
+                                        duration: 0.18,
+                                        ease: [0.22, 1, 0.36, 1],
+                                      }}
+                                      className="inline-flex items-center shrink-0"
+                                    >
+                                      {item.isResume ? (
+                                        <Download className="w-3 h-3" />
+                                      ) : (
+                                        <ArrowUpRight className="w-3 h-3" />
+                                      )}
+                                    </motion.span>
+                                  </motion.a>
+                                </React.Fragment>
                               );
                             })}
                           </div>
@@ -1377,94 +1508,24 @@ export default function App() {
                       )}
                     </AnimatePresence>
                   </div>
-
-                  {footerLinks.map((item) => {
-                    const isFooterHovered = hoveredFooterId === item.id;
-                    const isFooterDimmed =
-                      hoveredFooterId !== null && !isFooterHovered;
-                    return (
-                      <div
-                        key={item.id}
-                        className="relative flex flex-col items-center"
-                      >
-                        <a
-                          href={item.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          download={item.download}
-                          onMouseEnter={() => setHoveredFooterId(item.id)}
-                          onFocus={() => setHoveredFooterId(item.id)}
-                          onBlur={() => setHoveredFooterId(null)}
-                          className={`relative px-2 py-1 rounded-md whitespace-nowrap transition-all duration-200 ${
-                            isFooterHovered
-                              ? `${highlightText} font-medium`
-                              : isFooterDimmed
-                              ? `${mutedText} opacity-40`
-                              : mutedText
-                          }`}
-                        >
-                          {isFooterHovered && (
-                            <motion.span
-                              layoutId="footer-hover-pill"
-                              className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
-                              transition={{
-                                type: 'spring',
-                                stiffness: 440,
-                                damping: 30,
-                              }}
-                            />
-                          )}
-                          <span>{item.label}</span>
-                        </a>
-
-                        <AnimatePresence>
-                          {isFooterHovered && (
-                            <motion.div
-                              initial={{
-                                opacity: 0,
-                                y: 6,
-                                scale: 0.9,
-                                filter: 'blur(4px)',
-                              }}
-                              animate={{
-                                opacity: 1,
-                                y: -6,
-                                scale: 1,
-                                filter: 'blur(0px)',
-                              }}
-                              exit={{
-                                opacity: 0,
-                                y: 4,
-                                scale: 0.92,
-                                filter: 'blur(4px)',
-                              }}
-                              transition={{
-                                type: 'spring',
-                                stiffness: 460,
-                                damping: 26,
-                                mass: 0.6,
-                              }}
-                              className={`absolute bottom-full z-30 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium whitespace-nowrap pointer-events-none backdrop-blur-md ${tooltipPillSurface}`}
-                            >
-                              {item.tooltip}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    );
-                  })}
                 </div>
 
                 {/* Email button with floating video-inspired pill tooltip */}
-                <div className="relative ml-auto -mr-1.5 flex flex-col items-center">
+                <div className="relative ml-auto -mr-2 min-w-0 flex flex-col items-end">
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     type="button"
                     onClick={handleCopyEmail}
-                    onMouseEnter={() => setHoveredFooterId('email')}
-                    onFocus={() => setHoveredFooterId('email')}
-                    onBlur={() => setHoveredFooterId(null)}
-                    className={`relative px-2 py-1 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 select-text transition-all duration-200 cursor-pointer ${
+                    onMouseEnter={() => {
+                      if (!isTouchDevice) setHoveredFooterId('email');
+                    }}
+                    onFocus={() => {
+                      if (!isTouchDevice) setHoveredFooterId('email');
+                    }}
+                    onBlur={() => {
+                      if (!isTouchDevice) setHoveredFooterId(null);
+                    }}
+                    className={`relative max-w-full px-2 py-1 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap select-text transition-all duration-200 cursor-pointer ${
                       hoveredFooterId === 'email'
                         ? `${highlightText} font-medium`
                         : hoveredFooterId !== null
@@ -1483,7 +1544,9 @@ export default function App() {
                         }}
                       />
                     )}
-                    <span className="select-text">{DESIGNER_INFO.email}</span>
+                    <span className="select-text truncate">
+                      {DESIGNER_INFO.email}
+                    </span>
                     <motion.span
                       animate={{
                         scale:
@@ -1505,7 +1568,8 @@ export default function App() {
                   </motion.button>
 
                   <AnimatePresence mode="wait">
-                    {(hoveredFooterId === 'email' || copiedEmail) && (
+                    {!isTouchDevice &&
+                      (hoveredFooterId === 'email' || copiedEmail) && (
                       <motion.div
                         key={copiedEmail ? 'copied' : 'copy'}
                         initial={{
@@ -1542,6 +1606,23 @@ export default function App() {
               </footer>
             </motion.div>
           </main>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile & iPad/Tablet Floating Bottom Scroll Island (benji.org/stageshow style) */}
+      <AnimatePresence>
+        {activeProject && projectSections.length > 0 && (
+          <BottomScrollIsland
+            key={`bottom-island-${activeProject.id}`}
+            theme={theme}
+            projectTitle={activeProject.title}
+            sections={projectSections}
+            activeSectionId={activeSectionId}
+            scrollContainerRef={scrollContainerRef}
+            onSelectSection={scrollToTopic}
+            onScrollToTop={scrollToTop}
+            onBackHome={closeProjectPage}
+          />
         )}
       </AnimatePresence>
     </div>
