@@ -3,10 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  lazy,
+  Suspense,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import {
   CornerDownLeft,
   Sun,
@@ -23,36 +31,74 @@ import {
   Project,
   CaseStudySection,
 } from './data/portfolioData.ts';
+import {
+  SECURITY_PLACE_TOPICS,
+  KEPT_HEALTH_TOPICS,
+  MAYBE_AT_HOME_TOPICS,
+  PLANTIFY_TOPICS,
+  TOUR_ME_APP_TOPICS,
+} from './data/caseStudyTopics.ts';
 import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
 import { PiedFlycatcher } from './components/PiedFlycatcher.tsx';
-import { BottomScrollIsland } from './components/BottomScrollIsland.tsx';
-import {
-  SecurityPlaceCaseStudy,
-  SECURITY_PLACE_TOPICS,
-} from './components/SecurityPlaceCaseStudy.tsx';
-import {
-  KeptHealthCaseStudy,
-  KEPT_HEALTH_TOPICS,
-} from './components/KeptHealthCaseStudy.tsx';
-import {
-  PlantifyCaseStudy,
-  PLANTIFY_TOPICS,
-} from './components/PlantifyCaseStudy.tsx';
-import {
-  TourMeAppCaseStudy,
-  TOUR_ME_APP_TOPICS,
-} from './components/TourMeAppCaseStudy.tsx';
-import {
-  MaybeAtHomeCaseStudy,
-  MAYBE_AT_HOME_TOPICS,
-} from './components/MaybeAtHomeCaseStudy.tsx';
+
+// On-demand code-split loaders (preloaded on hover/focus/press for instant navigation)
+const loadBottomScrollIsland = () =>
+  import('./components/BottomScrollIsland.tsx');
+const loadSecurityPlace = () =>
+  import('./components/SecurityPlaceCaseStudy.tsx');
+const loadKeptHealth = () => import('./components/KeptHealthCaseStudy.tsx');
+const loadPlantify = () => import('./components/PlantifyCaseStudy.tsx');
+const loadTourMeApp = () => import('./components/TourMeAppCaseStudy.tsx');
+const loadMaybeAtHome = () => import('./components/MaybeAtHomeCaseStudy.tsx');
+const loadLenis = () => import('lenis');
+
+const BottomScrollIsland = lazy(() =>
+  loadBottomScrollIsland().then((m) => ({ default: m.BottomScrollIsland }))
+);
+const SecurityPlaceCaseStudy = lazy(() =>
+  loadSecurityPlace().then((m) => ({ default: m.SecurityPlaceCaseStudy }))
+);
+const KeptHealthCaseStudy = lazy(() =>
+  loadKeptHealth().then((m) => ({ default: m.KeptHealthCaseStudy }))
+);
+const PlantifyCaseStudy = lazy(() =>
+  loadPlantify().then((m) => ({ default: m.PlantifyCaseStudy }))
+);
+const TourMeAppCaseStudy = lazy(() =>
+  loadTourMeApp().then((m) => ({ default: m.TourMeAppCaseStudy }))
+);
+const MaybeAtHomeCaseStudy = lazy(() =>
+  loadMaybeAtHome().then((m) => ({ default: m.MaybeAtHomeCaseStudy }))
+);
+
+const PROJECT_CHUNK_LOADERS: Record<string, () => Promise<unknown>> = {
+  'security-place': loadSecurityPlace,
+  'kept-health': loadKeptHealth,
+  maybeathome: loadMaybeAtHome,
+  plantify: loadPlantify,
+  'tour-me-app': loadTourMeApp,
+};
+
+const preloadedIds = new Set<string>();
+function preloadProjectAssets(projectId: string) {
+  if (preloadedIds.has(projectId)) return;
+  preloadedIds.add(projectId);
+  PROJECT_CHUNK_LOADERS[projectId]?.();
+  if (!preloadedIds.has('__shared_case_study__')) {
+    preloadedIds.add('__shared_case_study__');
+    loadLenis();
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      loadBottomScrollIsland();
+    }
+  }
+}
 
 /**
  * Custom SVG icon that rests in the Redirect position (↗)
  * and smoothly spring-morphs on hover into a Right Page-Navigation Arrow (→ / >),
  * inspired by the attached stroke-morphing icon animation video.
  */
-const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = ({
+const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
   isHovered,
 }) => {
   return (
@@ -140,7 +186,7 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = ({
       />
     </motion.svg>
   );
-};
+});
 
 function getProjectFromHash(): Project | null {
   if (typeof window === 'undefined') return null;
@@ -367,6 +413,8 @@ export default function App() {
   const connectPanelRef = useRef<HTMLDivElement | null>(null);
   const elsewhereCloseTimerRef = useRef<number | null>(null);
   const isProgrammaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef<number | null>(null);
+  const scrollRafRef = useRef<number>(0);
 
   const openElsewhereMenu = useCallback(() => {
     if (elsewhereCloseTimerRef.current !== null) {
@@ -454,38 +502,48 @@ export default function App() {
     };
   }, []);
 
-  // Update active left-index topic on scroll
+  // Update active left-index topic on scroll (rAF-throttled to avoid redundant layout reads)
   const handleCaseStudyScroll = useCallback(() => {
     if (!activeProject || isProgrammaticScrollRef.current) return;
-    const container = scrollContainerRef.current;
-    if (!container) return;
+    if (scrollRafRef.current) return;
 
-    const triggerOffset = 140;
-    let currentId = projectSections[0]?.id || '';
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = 0;
+      const container = scrollContainerRef.current;
+      if (!container || isProgrammaticScrollRef.current) return;
 
-    for (const sec of projectSections) {
-      const el = document.getElementById(`topic-${sec.id}`);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= triggerOffset) {
-          currentId = sec.id;
+      const triggerOffset = 140;
+      let currentId = projectSections[0]?.id || '';
+
+      for (let i = 0; i < projectSections.length; i++) {
+        const sec = projectSections[i];
+        const el = document.getElementById(`topic-${sec.id}`);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= triggerOffset) {
+            currentId = sec.id;
+          } else {
+            break;
+          }
         }
       }
-    }
 
-    // If scrolled near the very bottom of container, highlight the last topic
-    if (
-      container.scrollHeight - container.scrollTop - container.clientHeight <
-      40
-    ) {
-      currentId =
-        projectSections[projectSections.length - 1]?.id || currentId;
-    }
+      // If scrolled near the very bottom of container, highlight the last topic
+      if (
+        container.scrollHeight - container.scrollTop - container.clientHeight <
+        40
+      ) {
+        currentId =
+          projectSections[projectSections.length - 1]?.id || currentId;
+      }
 
-    setActiveSectionId((prev) => (currentId && currentId !== prev ? currentId : prev));
+      setActiveSectionId((prev) =>
+        currentId && currentId !== prev ? currentId : prev
+      );
+    });
   }, [activeProject, projectSections]);
 
-  // Initialize Lenis smooth scroll on work page with jordangilroy.com/projects/studio-x physics
+  // Initialize Lenis smooth scroll on work page dynamically (zero Lenis bytes loaded on homepage)
   useEffect(() => {
     if (!activeProject) {
       if (lenisRef.current) {
@@ -504,34 +562,50 @@ export default function App() {
     if (!wrapperEl) return;
     wrapperEl.scrollTo({ top: 0 });
 
+    let cancelled = false;
     let rafId = 0;
-    let initTimer = window.setTimeout(() => {
-      const contentEl = scrollContentRef.current;
-      if (!wrapperEl || !contentEl) return;
+    const initTimer = window.setTimeout(() => {
+      loadLenis().then(({ default: LenisCtor }) => {
+        if (cancelled) return;
+        const contentEl = scrollContentRef.current;
+        if (!wrapperEl || !contentEl) return;
 
-      const lenis = new Lenis({
-        wrapper: wrapperEl,
-        content: contentEl,
-        lerp: 0.1,
-        wheelMultiplier: 0.7,
-        gestureOrientation: 'vertical',
-        smoothWheel: true,
-        autoResize: true,
-      });
+        const lenis = new LenisCtor({
+          wrapper: wrapperEl,
+          content: contentEl,
+          lerp: 0.1,
+          wheelMultiplier: 0.7,
+          gestureOrientation: 'vertical',
+          smoothWheel: true,
+          autoResize: true,
+        });
 
-      lenisRef.current = lenis;
-      lenis.on('scroll', handleCaseStudyScroll);
+        lenisRef.current = lenis;
+        lenis.on('scroll', handleCaseStudyScroll);
 
-      const raf = (time: number) => {
-        lenis.raf(time);
+        const raf = (time: number) => {
+          if (cancelled) return;
+          if (!document.hidden) {
+            lenis.raf(time);
+          }
+          rafId = requestAnimationFrame(raf);
+        };
         rafId = requestAnimationFrame(raf);
-      };
-      rafId = requestAnimationFrame(raf);
+      });
     }, 40);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(initTimer);
       if (rafId) cancelAnimationFrame(rafId);
+      if (scrollRafRef.current) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = 0;
+      }
+      if (programmaticScrollTimerRef.current !== null) {
+        window.clearTimeout(programmaticScrollTimerRef.current);
+        programmaticScrollTimerRef.current = null;
+      }
       if (lenisRef.current) {
         lenisRef.current.destroy();
         lenisRef.current = null;
@@ -539,11 +613,14 @@ export default function App() {
     };
   }, [activeProject, handleCaseStudyScroll]);
 
-  const scrollToTopic = (sectionId: string) => {
+  const scrollToTopic = useCallback((sectionId: string) => {
     setActiveSectionId(sectionId);
     const el = document.getElementById(`topic-${sectionId}`);
     if (el) {
       isProgrammaticScrollRef.current = true;
+      if (programmaticScrollTimerRef.current !== null) {
+        window.clearTimeout(programmaticScrollTimerRef.current);
+      }
       if (lenisRef.current) {
         lenisRef.current.scrollTo(el, {
           offset: -64,
@@ -553,17 +630,21 @@ export default function App() {
       } else {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-      window.setTimeout(() => {
+      programmaticScrollTimerRef.current = window.setTimeout(() => {
         isProgrammaticScrollRef.current = false;
+        programmaticScrollTimerRef.current = null;
       }, 1150);
     }
-  };
+  }, []);
 
-  const scrollToTop = () => {
+  const scrollToTop = useCallback(() => {
     if (projectSections.length > 0) {
       setActiveSectionId(projectSections[0].id);
     }
     isProgrammaticScrollRef.current = true;
+    if (programmaticScrollTimerRef.current !== null) {
+      window.clearTimeout(programmaticScrollTimerRef.current);
+    }
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, {
         duration: 1.15,
@@ -572,19 +653,21 @@ export default function App() {
     } else if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    window.setTimeout(() => {
+    programmaticScrollTimerRef.current = window.setTimeout(() => {
       isProgrammaticScrollRef.current = false;
+      programmaticScrollTimerRef.current = null;
     }, 1150);
-  };
+  }, [projectSections]);
 
-  const openProjectPage = (project: Project) => {
+  const openProjectPage = useCallback((project: Project) => {
+    preloadProjectAssets(project.id);
     setHoveredId(null);
     setIsThemeHovered(false);
     setActiveProject(project);
     window.location.hash = `/work/${project.id}`;
-  };
+  }, []);
 
-  const closeProjectPage = () => {
+  const closeProjectPage = useCallback(() => {
     setIsIndexHovered(false);
     setHoveredSidebarId(null);
     setActiveProject(null);
@@ -595,7 +678,7 @@ export default function App() {
         window.location.pathname + window.location.search
       );
     }
-  };
+  }, []);
 
   const isDark = theme === 'dark';
 
@@ -729,7 +812,7 @@ export default function App() {
     };
   }, []);
 
-  const handleCopyEmail = () => {
+  const handleCopyEmail = useCallback(() => {
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed) {
       return;
@@ -741,7 +824,7 @@ export default function App() {
     } catch {
       // Ignore clipboard error
     }
-  };
+  }, []);
 
   const bgClass = isDark
     ? 'bg-[#0F0F10] text-[#EDEDED] selection:bg-[#EDEDED] selection:text-[#0F0F10]'
@@ -775,89 +858,94 @@ export default function App() {
     ? 'bg-white/[0.03] border border-white/[0.06]'
     : 'bg-black/[0.025] border border-black/[0.05]';
 
-  const elsewhereLinks: Array<{
-    id: string;
-    label: string;
-    href: string;
-    download?: string;
-    isResume?: boolean;
-    icon: React.ReactNode;
-  }> = [
-    {
-      id: 'linkedin',
-      label: 'LinkedIn',
-      href: DESIGNER_INFO.social.linkedin,
-      icon: (
-        <svg
-          className="w-4 h-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-        </svg>
-      ),
-    },
-    {
-      id: 'instagram',
-      label: 'Instagram',
-      href: DESIGNER_INFO.social.instagram,
-      icon: (
-        <svg
-          className="w-4 h-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-        </svg>
-      ),
-    },
-    {
-      id: 'x',
-      label: 'X',
-      href: DESIGNER_INFO.social.x,
-      icon: (
-        <svg
-          className="w-4 h-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-        </svg>
-      ),
-    },
-    {
-      id: 'medium',
-      label: 'Medium',
-      href: DESIGNER_INFO.social.medium,
-      icon: (
-        <svg
-          className="w-4 h-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zm7.42 0c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75C23.47 6.25 24 8.83 24 12z" />
-        </svg>
-      ),
-    },
-    {
-      id: 'resume',
-      label: 'Resume',
-      href: DESIGNER_INFO.resumePdfUrl,
-      download: 'Vikram_Bhandari_2026.pdf',
-      isResume: true,
-      icon: <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />,
-    },
-  ];
+  const elsewhereLinks = useMemo<
+    Array<{
+      id: string;
+      label: string;
+      href: string;
+      download?: string;
+      isResume?: boolean;
+      icon: React.ReactNode;
+    }>
+  >(
+    () => [
+      {
+        id: 'linkedin',
+        label: 'LinkedIn',
+        href: DESIGNER_INFO.social.linkedin,
+        icon: (
+          <svg
+            className="w-4 h-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+          </svg>
+        ),
+      },
+      {
+        id: 'instagram',
+        label: 'Instagram',
+        href: DESIGNER_INFO.social.instagram,
+        icon: (
+          <svg
+            className="w-4 h-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+          </svg>
+        ),
+      },
+      {
+        id: 'x',
+        label: 'X',
+        href: DESIGNER_INFO.social.x,
+        icon: (
+          <svg
+            className="w-4 h-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+        ),
+      },
+      {
+        id: 'medium',
+        label: 'Medium',
+        href: DESIGNER_INFO.social.medium,
+        icon: (
+          <svg
+            className="w-4 h-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zm7.42 0c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75C23.47 6.25 24 8.83 24 12z" />
+          </svg>
+        ),
+      },
+      {
+        id: 'resume',
+        label: 'Resume',
+        href: DESIGNER_INFO.resumePdfUrl,
+        download: 'Vikram_Bhandari_2026.pdf',
+        isResume: true,
+        icon: <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      },
+    ],
+    []
+  );
 
   return (
     <div
@@ -1091,17 +1179,33 @@ export default function App() {
               data-selectable-content="true"
               className="w-full max-w-[560px] mx-auto px-6 pt-16 xl:pt-[72px] pb-36 space-y-16 select-text"
             >
-              {activeProject.id === 'security-place' ? (
-                <SecurityPlaceCaseStudy theme={theme} />
-              ) : activeProject.id === 'kept-health' ? (
-                <KeptHealthCaseStudy theme={theme} />
-              ) : activeProject.id === 'maybeathome' ? (
-                <MaybeAtHomeCaseStudy theme={theme} />
-              ) : activeProject.id === 'plantify' ? (
-                <PlantifyCaseStudy theme={theme} />
-              ) : activeProject.id === 'tour-me-app' ? (
-                <TourMeAppCaseStudy theme={theme} />
-              ) : (
+              <Suspense
+                fallback={
+                  <div className="space-y-6 animate-pulse" aria-busy="true">
+                    <div
+                      className={`h-5 w-44 rounded-md ${
+                        isDark ? 'bg-white/[0.06]' : 'bg-black/[0.06]'
+                      }`}
+                    />
+                    <div
+                      className={`h-24 w-full rounded-xl ${
+                        isDark ? 'bg-white/[0.04]' : 'bg-black/[0.04]'
+                      }`}
+                    />
+                  </div>
+                }
+              >
+                {activeProject.id === 'security-place' ? (
+                  <SecurityPlaceCaseStudy theme={theme} />
+                ) : activeProject.id === 'kept-health' ? (
+                  <KeptHealthCaseStudy theme={theme} />
+                ) : activeProject.id === 'maybeathome' ? (
+                  <MaybeAtHomeCaseStudy theme={theme} />
+                ) : activeProject.id === 'plantify' ? (
+                  <PlantifyCaseStudy theme={theme} />
+                ) : activeProject.id === 'tour-me-app' ? (
+                  <TourMeAppCaseStudy theme={theme} />
+                ) : (
                 projectSections.map((section) => (
                   <motion.section
                     key={section.id}
@@ -1149,6 +1253,7 @@ export default function App() {
                   </motion.section>
                 ))
               )}
+              </Suspense>
             </div>
           </motion.div>
         ) : (
@@ -1301,6 +1406,7 @@ export default function App() {
                           y: { delay: 0.05 + idx * 0.04, duration: 0.25 },
                         }}
                         onPointerDown={(e) => {
+                          preloadProjectAssets(project.id);
                           if (e.pointerType === 'touch') {
                             pulseProjectTouch(project.id);
                           }
@@ -1310,9 +1416,11 @@ export default function App() {
                         }}
                         onPointerCancel={() => setHoveredId(null)}
                         onMouseEnter={() => {
+                          preloadProjectAssets(project.id);
                           if (!isTouchDevice) setHoveredId(project.id);
                         }}
                         onFocus={() => {
+                          preloadProjectAssets(project.id);
                           if (!isTouchDevice) setHoveredId(project.id);
                         }}
                         onBlur={() => {
@@ -1693,21 +1801,23 @@ export default function App() {
       </AnimatePresence>
 
       {/* Mobile & iPad/Tablet Floating Bottom Scroll Island (benji.org/stageshow style) */}
-      <AnimatePresence>
-        {activeProject && projectSections.length > 0 && (
-          <BottomScrollIsland
-            key={`bottom-island-${activeProject.id}`}
-            theme={theme}
-            projectTitle={activeProject.title}
-            sections={projectSections}
-            activeSectionId={activeSectionId}
-            scrollContainerRef={scrollContainerRef}
-            onSelectSection={scrollToTopic}
-            onScrollToTop={scrollToTop}
-            onBackHome={closeProjectPage}
-          />
-        )}
-      </AnimatePresence>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {activeProject && projectSections.length > 0 && (
+            <BottomScrollIsland
+              key={`bottom-island-${activeProject.id}`}
+              theme={theme}
+              projectTitle={activeProject.title}
+              sections={projectSections}
+              activeSectionId={activeSectionId}
+              scrollContainerRef={scrollContainerRef}
+              onSelectSection={scrollToTopic}
+              onScrollToTop={scrollToTop}
+              onBackHome={closeProjectPage}
+            />
+          )}
+        </AnimatePresence>
+      </Suspense>
     </div>
   );
 }

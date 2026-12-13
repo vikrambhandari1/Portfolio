@@ -395,6 +395,8 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
               src="/assets/plantify/hero-screens.jpg"
               alt="Maybeathome Hero Screens — Today's Task Dashboard, My Task Calendar, and Plant Care Species View"
               className="w-full h-auto rounded-lg object-cover"
+              decoding="async"
+              fetchPriority="high"
             />
           </div>
         </motion.div>
@@ -961,6 +963,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             alt="Plantify Lo-Fi Wireframes — Login, Onboarding, My Plants, Calendar, Diagnose, and Community"
             className="w-full h-auto rounded-lg object-cover"
             loading="lazy"
+            decoding="async"
           />
         </div>
       </section>
@@ -1111,6 +1114,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             alt="Plantify Hi-Fi Screens — Login, Phone OTP, Sign Up, Home Dashboard, and My Plants"
             className="w-full h-auto rounded-lg object-cover"
             loading="lazy"
+            decoding="async"
           />
         </div>
 
@@ -1127,6 +1131,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             alt="Plantify Hi-Fi Screens — Community, Profile, My Task Calendar, Plant Scanner, Diagnose, and Ask an Expert"
             className="w-full h-auto rounded-lg object-cover"
             loading="lazy"
+            decoding="async"
           />
         </div>
       </section>

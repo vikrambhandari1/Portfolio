@@ -505,6 +505,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
               alt="K'ept Health Website Platform Overview"
               className="w-full h-auto rounded-lg object-cover"
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div className={`rounded-xl overflow-hidden p-2.5 ${cardSurface}`}>
@@ -513,6 +514,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
               alt="K'ept Health Website Hero — Health, Powered by Women"
               className="w-full h-auto rounded-lg object-cover"
               loading="lazy"
+              decoding="async"
             />
           </div>
         </div>
@@ -797,6 +799,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
                 alt="K'ept Health Onboarding Screen — Take a Deep Breath"
                 className="w-full h-auto object-cover"
                 loading="lazy"
+                decoding="async"
               />
             </div>
           </div>
@@ -1016,6 +1019,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
             alt="K'ept Health 50+ Mobile App Screens — Dashboard, Skin Scanner, Skin Health Matrix, and Results"
             className="w-full h-auto rounded-lg object-cover"
             loading="lazy"
+            decoding="async"
           />
         </div>
       </section>

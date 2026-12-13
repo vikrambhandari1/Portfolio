@@ -27,6 +27,7 @@ interface PerchSegment {
   allowHop: boolean;
   selector: string;
   edgeOffsetY: number;
+  el: HTMLElement;
 }
 
 interface ActivePerch {
@@ -39,10 +40,12 @@ interface ActivePerch {
   allowHop: boolean;
   selector: string;
   edgeOffsetY: number;
+  el: HTMLElement | null;
 }
 
 interface ChirpArcState {
   active: boolean;
+  domHidden: boolean;
   age: number;
   duration: number;
   startX: number;
@@ -53,6 +56,7 @@ interface ChirpArcState {
 
 interface FeatherFleckState {
   active: boolean;
+  domHidden: boolean;
   age: number;
   duration: number;
   startX: number;
@@ -160,6 +164,7 @@ function measurePerchSegments(): PerchSegment[] {
           allowHop: true,
           selector,
           edgeOffsetY: 0.5,
+          el,
         });
       }
     } else if (kind === 'icon') {
@@ -174,6 +179,7 @@ function measurePerchSegments(): PerchSegment[] {
         allowHop: false,
         selector,
         edgeOffsetY: 1,
+        el,
       });
     } else {
       // Text perch: align feet right onto the top cap-height of the visible characters
@@ -193,6 +199,7 @@ function measurePerchSegments(): PerchSegment[] {
         allowHop: maxX - minX >= 46,
         selector,
         edgeOffsetY,
+        el,
       });
     }
   });
@@ -242,10 +249,11 @@ function pickRandomPerch(
     allowHop: chosen.allowHop,
     selector: chosen.selector,
     edgeOffsetY: chosen.edgeOffsetY,
+    el: chosen.el,
   };
 }
 
-export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
+export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
   theme,
   behindContent = false,
 }) => {
@@ -383,14 +391,14 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
     };
 
     const chirpArcs: ChirpArcState[] = [
-      { active: false, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.35 },
-      { active: false, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.15 },
-      { active: false, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.45 },
+      { active: false, domHidden: true, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.35 },
+      { active: false, domHidden: true, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.15 },
+      { active: false, domHidden: true, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.45 },
     ];
 
     const flecks: FeatherFleckState[] = [
-      { active: false, age: 0, duration: 0.85, startX: 0, startY: 0, vx: 0, vy: 0 },
-      { active: false, age: 0, duration: 0.85, startX: 0, startY: 0, vx: 0, vy: 0 },
+      { active: false, domHidden: true, age: 0, duration: 0.85, startX: 0, startY: 0, vx: 0, vy: 0 },
+      { active: false, domHidden: true, age: 0, duration: 0.85, startX: 0, startY: 0, vx: 0, vy: 0 },
     ];
 
     const spawnChirpArc = () => {
@@ -399,6 +407,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       const beakLocalX = state.dir * 8.2;
       const beakLocalY = -15.4;
       slot.active = true;
+      slot.domHidden = false;
       slot.age = 0;
       slot.duration = randRange(0.62, 0.78);
       slot.startX = state.x + beakLocalX;
@@ -410,6 +419,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
     const spawnFeatherFleck = () => {
       const slot = flecks.find((f) => !f.active) || flecks[0];
       slot.active = true;
+      slot.domHidden = false;
       slot.age = 0;
       slot.duration = randRange(0.75, 1.05);
       slot.startX = state.x - state.dir * 1.8;
@@ -567,6 +577,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       }
     };
 
+    let scrollSyncRafId = 0;
+    let prevDir: 1 | -1 | 0 = 0;
+    let prevBlinking: boolean | null = null;
+
     const syncPerchedElementPosition = () => {
       if (
         !state.perch ||
@@ -574,7 +588,11 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       ) {
         return;
       }
-      const el = document.querySelector<HTMLElement>(state.perch.selector);
+      let el = state.perch.el;
+      if (!el || !el.isConnected) {
+        el = document.querySelector<HTMLElement>(state.perch.selector);
+        state.perch.el = el;
+      }
       if (!el) return;
       const rect = measureVisualRect(el, state.perch.kind);
       if (!rect) return;
@@ -595,6 +613,14 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       }
     };
 
+    const scheduleScrollSync = () => {
+      if (scrollSyncRafId) return;
+      scrollSyncRafId = requestAnimationFrame(() => {
+        scrollSyncRafId = 0;
+        syncPerchedElementPosition();
+      });
+    };
+
     const handleResize = () => {
       if (state.mode === 'perched') {
         const nextPerch = pickRandomPerch(null, true);
@@ -612,7 +638,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('scroll', syncPerchedElementPosition, {
+    window.addEventListener('scroll', scheduleScrollSync, {
       passive: true,
       capture: true,
     });
@@ -635,11 +661,14 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
     }
 
     const renderFrame = (now: number) => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+
       const rawDtSec = (now - lastTime) / 1000;
       lastTime = now;
       const dt = clamp(rawDtSec, 0.004, 0.045);
-
-      syncPerchedElementPosition();
 
       state.modeTime += dt;
       state.approachedAlert = Math.max(0, state.approachedAlert - dt * 1.4);
@@ -762,6 +791,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
           state.modeDuration = 0.34;
           state.startX = state.x;
           state.startY = state.y;
+          syncPerchedElementPosition();
         }
       } else if (state.mode === 'land') {
         const u = clamp(state.modeTime / state.modeDuration, 0, 1);
@@ -997,7 +1027,8 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
         rootRef.current.style.opacity = state.visibleOpacity.toFixed(3);
       }
 
-      if (flipRef.current) {
+      if (flipRef.current && state.dir !== prevDir) {
+        prevDir = state.dir;
         flipRef.current.setAttribute(
           'transform',
           state.dir === 1 ? '' : 'translate(80 0) scale(-1 1)'
@@ -1083,7 +1114,8 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       }
 
       const isBlinking = state.blinkProgress < 0.72;
-      if (eyeOpenRef.current && eyeBlinkRef.current) {
+      if (isBlinking !== prevBlinking && eyeOpenRef.current && eyeBlinkRef.current) {
+        prevBlinking = isBlinking;
         eyeOpenRef.current.style.opacity = isBlinking ? '0' : '1';
         eyeBlinkRef.current.style.opacity = isBlinking ? '1' : '0';
       }
@@ -1095,7 +1127,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
         if (!el) continue;
 
         if (!arc.active) {
-          el.style.opacity = '0';
+          if (!arc.domHidden) {
+            arc.domHidden = true;
+            el.style.opacity = '0';
+          }
           continue;
         }
 
@@ -1103,6 +1138,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
         const p = arc.age / arc.duration;
         if (p >= 1) {
           arc.active = false;
+          arc.domHidden = true;
           el.style.opacity = '0';
           continue;
         }
@@ -1127,7 +1163,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
         if (!el) continue;
 
         if (!fleck.active) {
-          el.style.opacity = '0';
+          if (!fleck.domHidden) {
+            fleck.domHidden = true;
+            el.style.opacity = '0';
+          }
           continue;
         }
 
@@ -1135,6 +1174,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
         const p = fleck.age / fleck.duration;
         if (p >= 1) {
           fleck.active = false;
+          fleck.domHidden = true;
           el.style.opacity = '0';
           continue;
         }
@@ -1151,14 +1191,31 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       rafId = requestAnimationFrame(renderFrame);
     };
 
-    rafId = requestAnimationFrame(renderFrame);
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(renderFrame);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (scrollSyncRafId) cancelAnimationFrame(scrollSyncRafId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('scroll', syncPerchedElementPosition, true);
+      window.removeEventListener('scroll', scheduleScrollSync, true);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -1415,4 +1472,4 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = ({
       </div>
     </div>
   );
-};
+});

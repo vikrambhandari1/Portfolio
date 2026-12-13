@@ -17,7 +17,7 @@ interface BottomScrollIslandProps {
 const PROGRESS_RADIUS = 6;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS; // ~37.699px (exact benji.org ring geometry)
 
-export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
+export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = React.memo(({
   theme,
   projectTitle,
   sections,
@@ -30,11 +30,12 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [rollDirection, setRollDirection] = useState<1 | -1>(1);
-  const [scrollPercent, setScrollPercent] = useState(0);
   const [backTapped, setBackTapped] = useState(false);
   const [pillTapped, setPillTapped] = useState(false);
 
   const progressCircleRef = useRef<SVGCircleElement | null>(null);
+  const scrollPercentRef = useRef<HTMLSpanElement | null>(null);
+  const latestPercentRef = useRef<number>(0);
   const prevIndexRef = useRef<number>(0);
   const islandRef = useRef<HTMLDivElement | null>(null);
   const tapTimerRef = useRef<{ back: number | null; pill: number | null }>({
@@ -120,7 +121,10 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
       }
 
       const pct = Math.round(progress * 100);
-      setScrollPercent((prev) => (prev !== pct ? pct : prev));
+      latestPercentRef.current = pct;
+      if (scrollPercentRef.current) {
+        scrollPercentRef.current.textContent = `${pct}%`;
+      }
     };
 
     const handleScroll = () => {
@@ -274,8 +278,11 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
                     className={`w-full px-3 pt-1 pb-1.5 flex items-center justify-between text-[11.5px] tracking-[-0.01em] text-left transition-colors cursor-pointer ${metaText} hover:opacity-100`}
                   >
                     <span className="truncate font-medium">{projectTitle}</span>
-                    <span className="tabular-nums opacity-75 shrink-0 ml-2">
-                      {scrollPercent}%
+                    <span
+                      ref={scrollPercentRef}
+                      className="tabular-nums opacity-75 shrink-0 ml-2"
+                    >
+                      {latestPercentRef.current}%
                     </span>
                   </button>
 
@@ -461,4 +468,4 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
       </div>
     </>
   );
-};
+});
