@@ -31,10 +31,49 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [rollDirection, setRollDirection] = useState<1 | -1>(1);
   const [scrollPercent, setScrollPercent] = useState(0);
+  const [backTapped, setBackTapped] = useState(false);
+  const [pillTapped, setPillTapped] = useState(false);
 
   const progressCircleRef = useRef<SVGCircleElement | null>(null);
   const prevIndexRef = useRef<number>(0);
   const islandRef = useRef<HTMLDivElement | null>(null);
+  const tapTimerRef = useRef<{ back: number | null; pill: number | null }>({
+    back: null,
+    pill: null,
+  });
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current.back !== null) {
+        window.clearTimeout(tapTimerRef.current.back);
+      }
+      if (tapTimerRef.current.pill !== null) {
+        window.clearTimeout(tapTimerRef.current.pill);
+      }
+    };
+  }, []);
+
+  const triggerBackTapPulse = () => {
+    if (tapTimerRef.current.back !== null) {
+      window.clearTimeout(tapTimerRef.current.back);
+    }
+    setBackTapped(true);
+    tapTimerRef.current.back = window.setTimeout(() => {
+      setBackTapped(false);
+      tapTimerRef.current.back = null;
+    }, 260);
+  };
+
+  const triggerPillTapPulse = () => {
+    if (tapTimerRef.current.pill !== null) {
+      window.clearTimeout(tapTimerRef.current.pill);
+    }
+    setPillTapped(true);
+    tapTimerRef.current.pill = window.setTimeout(() => {
+      setPillTapped(false);
+      tapTimerRef.current.pill = null;
+    }, 240);
+  };
 
   const isDark = theme === 'dark';
 
@@ -177,13 +216,22 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
           initial={{ opacity: 0, y: 10, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.94 }}
-          whileTap={{ scale: 0.92 }}
+          whileTap={{ scale: 0.9 }}
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+          onPointerDown={triggerBackTapPulse}
           onClick={onBackHome}
           aria-label="Back to home"
-          className={`pointer-events-auto shrink-0 w-10 h-10 rounded-full grid place-items-center backdrop-blur-[18px] backdrop-saturate-[1.7] transition-colors duration-200 cursor-pointer ${backButtonSurface}`}
+          className={`pointer-events-auto relative shrink-0 w-10 h-10 rounded-full grid place-items-center backdrop-blur-[18px] backdrop-saturate-[1.7] transition-colors duration-200 cursor-pointer ${backButtonSurface} ${
+            backTapped ? (isDark ? '!text-[#FFFFFF] !bg-[#28282D]/95' : '!text-[#171717] !bg-white/95') : ''
+          }`}
         >
-          <CornerDownLeft className="w-4 h-4" />
+          <motion.span
+            animate={{ x: backTapped ? -2 : 0 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+            className="inline-flex items-center justify-center"
+          >
+            <CornerDownLeft className="w-4 h-4" />
+          </motion.span>
         </motion.button>
 
         {/* Morphing Liquid-Glass Scroll Progress & Table-of-Contents Island (.en-island) */}
@@ -246,8 +294,10 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
 
                       return (
                         <li key={section.id} className="relative">
-                          <button
+                          <motion.button
                             type="button"
+                            whileTap={{ scale: 0.975 }}
+                            onPointerDown={() => setHoveredId(section.id)}
                             onClick={() => handleRowSelect(section.id)}
                             onMouseEnter={() => setHoveredId(section.id)}
                             onFocus={() => setHoveredId(section.id)}
@@ -293,7 +343,7 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
                             )}
 
                             <span className="truncate">{section.title}</span>
-                          </button>
+                          </motion.button>
                         </li>
                       );
                     })}
@@ -309,7 +359,9 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
           {/* Anchored Bottom Pill Trigger Bar (.en-island-foot) */}
           <motion.button
             layout="position"
+            whileTap={{ scale: 0.97 }}
             type="button"
+            onPointerDown={triggerPillTapPulse}
             onClick={() => setIsOpen((prev) => !prev)}
             aria-expanded={isOpen}
             aria-label={
@@ -319,7 +371,9 @@ export const BottomScrollIsland: React.FC<BottomScrollIslandProps> = ({
                     activeSection?.title ?? projectTitle
                   }`
             }
-            className="w-full h-10 pl-3 pr-3.5 flex items-center justify-between gap-2.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1668ff] rounded-[20px]"
+            className={`w-full h-10 pl-3 pr-3.5 flex items-center justify-between gap-2.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1668ff] rounded-[20px] transition-colors duration-150 ${
+              pillTapped ? (isDark ? 'bg-white/[0.07]' : 'bg-black/[0.045]') : ''
+            }`}
           >
             <span className="flex items-center gap-2 min-w-0">
               {/* Circular Scroll Progress Ring SVG (exact benji.org r=6 geometry) */}
