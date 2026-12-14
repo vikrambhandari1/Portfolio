@@ -8,15 +8,14 @@ interface SnowFlake {
   x: number;
   y: number;
   radius: number;
-  depth: number; // 0 = distant speck, 1 = soft near-focus mote
+  depth: number; // 0 = distant pinpoint, 1 = brisk near-focus foreground flake
   fallSpeed: number; // px/sec
+  driftBias: number; // subtle per-flake horizontal breeze variance
   swayAmp: number;
   swayFreq: number;
   phase: number;
   baseAlpha: number;
   softBokeh: boolean;
-  darkFill: string;
-  lightFill: string;
 }
 
 function randRange(min: number, max: number): number {
@@ -27,35 +26,27 @@ function createFlakes(width: number, height: number, count: number): SnowFlake[]
   const flakes: SnowFlake[] = [];
   for (let i = 0; i < count; i++) {
     const depth = Math.random();
-    const isNear = depth >= 0.84;
-    const isMid = depth >= 0.38 && depth < 0.84;
+    const isNear = depth >= 0.85;
+    const isMid = depth >= 0.44 && depth < 0.85;
 
     const radius = isNear
-      ? randRange(2.3, 3.3)
+      ? randRange(2.1, 3.1)
       : isMid
-      ? randRange(1.05, 1.75)
-      : randRange(0.6, 1.0);
+      ? randRange(1.05, 1.9)
+      : randRange(0.55, 1.0);
 
+    // Lively, crisp Starlink-like winter snowfall speed stratified by parallax depth
     const fallSpeed = isNear
-      ? randRange(24, 34)
+      ? randRange(86, 124)
       : isMid
-      ? randRange(15, 25)
-      : randRange(8, 15);
+      ? randRange(52, 82)
+      : randRange(26, 46);
 
     const baseAlpha = isNear
-      ? randRange(0.14, 0.24)
+      ? randRange(0.26, 0.46)
       : isMid
-      ? randRange(0.22, 0.44)
-      : randRange(0.12, 0.26);
-
-    const tintMix = Math.random();
-    const dr = Math.round(218 + tintMix * 24);
-    const dg = Math.round(229 + tintMix * 18);
-    const db = Math.round(244 + tintMix * 11);
-
-    const lr = Math.round(122 + tintMix * 32);
-    const lg = Math.round(140 + tintMix * 28);
-    const lb = Math.round(166 + tintMix * 26);
+      ? randRange(0.42, 0.72)
+      : randRange(0.2, 0.42);
 
     flakes.push({
       x: Math.random() * width,
@@ -63,21 +54,25 @@ function createFlakes(width: number, height: number, count: number): SnowFlake[]
       radius,
       depth,
       fallSpeed,
-      swayAmp: isNear ? randRange(12, 22) : isMid ? randRange(7, 15) : randRange(3, 8),
-      swayFreq: randRange(0.32, 0.72),
+      driftBias: randRange(-6, 10),
+      swayAmp: isNear ? randRange(14, 26) : isMid ? randRange(9, 17) : randRange(4, 10),
+      swayFreq: randRange(0.52, 1.2),
       phase: Math.random() * Math.PI * 2,
       baseAlpha,
       softBokeh: isNear,
-      darkFill: `rgb(${dr},${dg},${db})`,
-      lightFill: `rgb(${lr},${lg},${lb})`,
     });
   }
   return flakes;
 }
 
-// Pre-bake tiny 32x32 soft-bokeh snow sprites once so drawFrame never allocates radial gradients per frame
-function createBokehSprite(r: number, g: number, b: number): HTMLCanvasElement {
-  const size = 32;
+// Pre-bake tiny crisp & soft-bokeh snow sprites once so drawFrame runs with zero per-frame allocations
+function createSnowSprite(
+  r: number,
+  g: number,
+  b: number,
+  soft: boolean
+): HTMLCanvasElement {
+  const size = soft ? 32 : 16;
   const half = size * 0.5;
   const sprite = document.createElement('canvas');
   sprite.width = size;
@@ -85,9 +80,16 @@ function createBokehSprite(r: number, g: number, b: number): HTMLCanvasElement {
   const sctx = sprite.getContext('2d');
   if (sctx) {
     const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
-    grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
-    grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.42)`);
-    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    if (soft) {
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
+      grad.addColorStop(0.48, `rgba(${r}, ${g}, ${b}, 0.44)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    } else {
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
+      grad.addColorStop(0.58, `rgba(${r}, ${g}, ${b}, 0.92)`);
+      grad.addColorStop(0.84, `rgba(${r}, ${g}, ${b}, 0.3)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    }
     sctx.fillStyle = grad;
     sctx.fillRect(0, 0, size, size);
   }
@@ -165,19 +167,23 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = React.mem
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-      const darkBokehSprite = createBokehSprite(230, 238, 250);
-      const lightBokehSprite = createBokehSprite(138, 154, 179);
+      const darkCrispSprite = createSnowSprite(244, 248, 255, false);
+      const darkBokehSprite = createSnowSprite(232, 240, 255, true);
+      const lightCrispSprite = createSnowSprite(118, 136, 164, false);
+      const lightBokehSprite = createSnowSprite(130, 148, 174, true);
 
       let rafId = 0;
       let width = window.innerWidth;
       let height = window.innerHeight;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      const getFlakeCount = (w: number) => {
-        if (prefersReducedMotion) return 22;
-        if (w < 640) return 24;
-        if (w < 1024) return 34;
-        return 46;
+      // Area-proportional density tuned to match Starlink's crisp, continuous winter snowfall
+      const getFlakeCount = (w: number, h: number) => {
+        if (prefersReducedMotion) return 44;
+        const areaBased = Math.round((w * h) / 9200);
+        if (w < 640) return Math.max(54, Math.min(82, areaBased));
+        if (w < 1024) return Math.max(84, Math.min(120, areaBased));
+        return Math.max(125, Math.min(175, areaBased));
       };
 
       const setupCanvas = () => {
@@ -190,7 +196,7 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = React.mem
       };
 
       setupCanvas();
-      let flakes = createFlakes(width, height, getFlakeCount(width));
+      let flakes = createFlakes(width, height, getFlakeCount(width, height));
 
       let lastTime = performance.now();
       let elapsed = 0;
@@ -199,9 +205,13 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = React.mem
         ctx.clearRect(0, 0, width, height);
 
         const isDark = themeRef.current === 'dark';
+        const crispSprite = isDark ? darkCrispSprite : lightCrispSprite;
         const bokehSprite = isDark ? darkBokehSprite : lightBokehSprite;
-        const alphaScale = isDark ? 1 : 0.64;
-        const globalWind = Math.sin(elapsed * 0.14) * 6.5 + 3.0;
+        const alphaScale = isDark ? 1 : 0.7;
+
+        // Gentle prevailing winter breeze with smooth gusts
+        const globalWind =
+          Math.sin(elapsed * 0.22) * 16 + Math.cos(elapsed * 0.09) * 7 + 12;
 
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
@@ -209,12 +219,14 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = React.mem
           if (animate) {
             f.y += f.fallSpeed * dtSec;
             const localSway =
-              Math.cos(elapsed * f.swayFreq + f.phase) * f.swayAmp * 0.45;
-            f.x += (globalWind * (0.35 + f.depth * 0.65) + localSway) * dtSec;
+              Math.cos(elapsed * f.swayFreq + f.phase) * f.swayAmp * 0.58;
+            f.x +=
+              (globalWind * (0.35 + f.depth * 0.72) + f.driftBias + localSway) *
+              dtSec;
 
-            const pad = f.radius * 3 + 8;
+            const pad = f.radius * 3 + 10;
             if (f.y > height + pad) {
-              f.y = -pad;
+              f.y = -pad - Math.random() * 14;
               f.x = Math.random() * width;
             }
             if (f.x > width + pad) {
@@ -224,25 +236,18 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = React.mem
             }
           }
 
-          const shimmer = 0.84 + 0.16 * Math.sin(elapsed * 1.1 + f.phase * 2.1);
+          const shimmer = 0.86 + 0.14 * Math.sin(elapsed * 1.35 + f.phase * 2.1);
           ctx.globalAlpha = f.baseAlpha * alphaScale * shimmer;
 
-          if (f.softBokeh) {
-            const drawRadius = f.radius * 1.45;
-            const drawSize = drawRadius * 2;
-            ctx.drawImage(
-              bokehSprite,
-              f.x - drawRadius,
-              f.y - drawRadius,
-              drawSize,
-              drawSize
-            );
-          } else {
-            ctx.fillStyle = isDark ? f.darkFill : f.lightFill;
-            ctx.beginPath();
-            ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const drawRadius = f.softBokeh ? f.radius * 1.5 : f.radius * 1.25;
+          const drawSize = drawRadius * 2;
+          ctx.drawImage(
+            f.softBokeh ? bokehSprite : crispSprite,
+            f.x - drawRadius,
+            f.y - drawRadius,
+            drawSize,
+            drawSize
+          );
         }
 
         ctx.globalAlpha = 1;
@@ -253,7 +258,7 @@ export const ConstellationCanvas: React.FC<ConstellationCanvasProps> = React.mem
         const prevW = width;
         const prevH = height;
         setupCanvas();
-        const targetCount = getFlakeCount(width);
+        const targetCount = getFlakeCount(width, height);
 
         // Rescale existing flakes proportionally to prevent sudden pops
         const sx = prevW > 0 ? width / prevW : 1;

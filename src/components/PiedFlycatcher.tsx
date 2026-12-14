@@ -65,6 +65,19 @@ interface FeatherFleckState {
   vy: number;
 }
 
+interface CuddleEmoteState {
+  active: boolean;
+  domHidden: boolean;
+  age: number;
+  duration: number;
+  startX: number;
+  startY: number;
+  driftX: number;
+  riseY: number;
+  swayAmp: number;
+  phase: number;
+}
+
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
@@ -75,6 +88,14 @@ function lerp(a: number, b: number, t: number): number {
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) * 0.5;
+}
+
+function easeSmoothFlight(t: number): number {
+  return easeInOutSine(t) * 0.55 + easeInOutCubic(t) * 0.45;
 }
 
 function easeOutCubic(t: number): number {
@@ -207,15 +228,63 @@ function measurePerchSegments(): PerchSegment[] {
   return segments;
 }
 
+interface AvoidPoint {
+  x: number;
+  y: number;
+}
+
 function pickRandomPerch(
   excludeId: string | null,
-  preferNonWork = false
+  preferNonWork = false,
+  avoidPoint: AvoidPoint | null = null
 ): ActivePerch | null {
   const segments = measurePerchSegments();
   if (segments.length === 0) return null;
 
   let pool = segments.filter((s) => s.id !== excludeId);
   if (pool.length === 0) pool = segments;
+
+  // Smart evasion: pick among the farthest visible perches away from the user's cursor/tap
+  if (avoidPoint) {
+    const scored = pool.map((seg) => {
+      // Pick an x point along the segment biased away from the pointer's x
+      let candidateX: number;
+      if (seg.maxX > seg.minX) {
+        const distLeft = Math.abs(seg.minX - avoidPoint.x);
+        const distRight = Math.abs(seg.maxX - avoidPoint.x);
+        const span = seg.maxX - seg.minX;
+        if (distLeft >= distRight) {
+          candidateX = randRange(seg.minX, seg.minX + Math.min(span, span * 0.42));
+        } else {
+          candidateX = randRange(seg.maxX - Math.min(span, span * 0.42), seg.maxX);
+        }
+      } else {
+        candidateX = seg.minX;
+      }
+
+      const dist = Math.hypot(candidateX - avoidPoint.x, seg.y - avoidPoint.y);
+      const verticalDelta = Math.abs(seg.y - avoidPoint.y);
+      // Favor distant perches and genuine vertical elevation changes so evasion feels clever
+      const score = dist + verticalDelta * 0.35 + randRange(0, 26);
+      return { seg, candidateX, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const topChoices = scored.slice(0, Math.min(3, scored.length));
+    const pick = topChoices[Math.floor(Math.random() * topChoices.length)];
+    return {
+      id: pick.seg.id,
+      kind: pick.seg.kind,
+      x: pick.candidateX,
+      y: pick.seg.y,
+      minX: pick.seg.minX,
+      maxX: pick.seg.maxX,
+      allowHop: pick.seg.allowHop,
+      selector: pick.seg.selector,
+      edgeOffsetY: pick.seg.edgeOffsetY,
+      el: pick.seg.el,
+    };
+  }
 
   if (preferNonWork) {
     const primary = pool.filter((s) => s.category !== 'work');
@@ -270,9 +339,17 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
   const upperBeakRef = useRef<SVGPathElement | null>(null);
   const lowerBeakRef = useRef<SVGPathElement | null>(null);
   const eyeOpenRef = useRef<SVGGElement | null>(null);
+  const eyeCatchlightRef = useRef<SVGCircleElement | null>(null);
   const eyeBlinkRef = useRef<SVGLineElement | null>(null);
+  const eyeHappyRef = useRef<SVGPathElement | null>(null);
 
   const chirpArcRefs = useRef<Array<SVGPathElement | null>>([null, null, null]);
+  const cuddleEmoteRefs = useRef<Array<SVGPathElement | null>>([
+    null,
+    null,
+    null,
+    null,
+  ]);
   const fleckRefs = useRef<Array<SVGEllipseElement | null>>([null, null]);
 
   const isDark = theme === 'dark';
@@ -339,6 +416,9 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
 
       // Active & target perch
       perch: null as ActivePerch | null,
+      pendingPerch: null as ActivePerch | null,
+      takeoffStartX: 0,
+      takeoffStartY: 0,
       hoverHeight: 24,
       hoverSeed: 0,
 
@@ -370,6 +450,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       idleHeadTimer: 1.4,
 
       // Smoothed articulated channels
+      facingScale: 1,
       wingPhase: 0,
       wingSpread: 0,
       bodyPitch: 0,
@@ -377,6 +458,8 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       headPitch: 0,
       headOffsetX: 0,
       headOffsetY: 0,
+      eyeShiftX: 0,
+      eyeShiftY: 0,
       beakOpen: 0,
       tailAngle: 0,
       tailFan: 1,
@@ -385,15 +468,34 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       shadowOpacity: 0,
       visibleOpacity: 0,
 
-      // Approach / tap reaction cooldown
+      // Click-to-fly cooldown, hover cuddle state & smart medium-range cursor gaze
       lastSpookAt: 0,
-      approachedAlert: 0,
+      ptrX: 0,
+      ptrY: 0,
+      ptrSeen: false,
+      lastPtrMoveAt: 0,
+      gazeHoldUntil: 0,
+      gazeWeight: 0,
+      gazeCuriousPhase: 0,
+      lastTurnAt: 0,
+      cuddleWeight: 0,
+      cuddleEmitTimer: 0.14,
+      cuddleStrokeEnergy: 0,
+      cuddleStrokeDir: 0,
+      cuddleSlotCursor: 0,
     };
 
     const chirpArcs: ChirpArcState[] = [
       { active: false, domHidden: true, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.35 },
       { active: false, domHidden: true, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.15 },
       { active: false, domHidden: true, age: 0, duration: 0.68, startX: 0, startY: 0, dir: 1, angle: -0.45 },
+    ];
+
+    const cuddleEmotes: CuddleEmoteState[] = [
+      { active: false, domHidden: true, age: 0, duration: 1.05, startX: 0, startY: 0, driftX: 0, riseY: 18, swayAmp: 2.2, phase: 0 },
+      { active: false, domHidden: true, age: 0, duration: 1.05, startX: 0, startY: 0, driftX: 0, riseY: 18, swayAmp: 2.2, phase: 0 },
+      { active: false, domHidden: true, age: 0, duration: 1.05, startX: 0, startY: 0, driftX: 0, riseY: 18, swayAmp: 2.2, phase: 0 },
+      { active: false, domHidden: true, age: 0, duration: 1.05, startX: 0, startY: 0, driftX: 0, riseY: 18, swayAmp: 2.2, phase: 0 },
     ];
 
     const flecks: FeatherFleckState[] = [
@@ -428,9 +530,27 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       slot.vy = randRange(-6, -1.5);
     };
 
+    const spawnCuddleEmote = () => {
+      // Alternate cleanly across the 4 slots (hearts + upward warmth/purr arcs)
+      const idx = state.cuddleSlotCursor % cuddleEmotes.length;
+      state.cuddleSlotCursor += 1;
+      const slot = cuddleEmotes[idx];
+      slot.active = true;
+      slot.domHidden = false;
+      slot.age = 0;
+      slot.duration = randRange(0.95, 1.25);
+      slot.startX = state.x + state.facingScale * randRange(0.5, 5.5) + randRange(-3, 3);
+      slot.startY = state.y - randRange(18.5, 21.5);
+      slot.driftX = randRange(-5.5, 5.5);
+      slot.riseY = randRange(16, 23);
+      slot.swayAmp = randRange(1.8, 3.2);
+      slot.phase = Math.random() * Math.PI * 2;
+    };
+
     const startFlightTo = (target: ActivePerch, fromOffscreen = false) => {
       state.perch = target;
-      state.hoverHeight = randRange(21, 28);
+      state.pendingPerch = null;
+      state.hoverHeight = randRange(22, 29);
       state.hoverSeed = Math.random() * 100;
 
       if (fromOffscreen) {
@@ -446,29 +566,33 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       state.startX = state.x;
       state.startY = state.y;
 
-      // Hover spot slightly above & offset horizontally so it looks down into the landing spot
+      // Hover spot gently above & slightly offset horizontally so it inspects before touching down
       const approachDir: 1 | -1 = target.x >= state.x ? 1 : -1;
       state.dir = approachDir;
+      if (fromOffscreen) {
+        state.facingScale = approachDir;
+      }
       state.destX = target.x - approachDir * randRange(3, 7);
       state.destY = target.y - state.hoverHeight;
 
       const dist = Math.hypot(state.destX - state.startX, state.destY - state.startY);
       const midX = (state.startX + state.destX) * 0.5;
-      const archLift = clamp(dist * 0.24, 28, 95);
+      const archLift = clamp(dist * 0.28, 36, 115);
       const topY = Math.min(state.startY, state.destY) - archLift;
 
-      state.ctrl1X = lerp(state.startX, midX, 0.72);
-      state.ctrl1Y = clamp(topY + randRange(-10, 10), 28, window.innerHeight - 40);
-      state.ctrl2X = lerp(midX, state.destX, 0.65);
+      // Sweeping, wide Bezier arc for unhurried, silky-smooth drifting flight
+      state.ctrl1X = lerp(state.startX, midX, 0.62);
+      state.ctrl1Y = clamp(topY + randRange(-8, 8), 26, window.innerHeight - 40);
+      state.ctrl2X = lerp(midX, state.destX, 0.58);
       state.ctrl2Y = clamp(
-        state.destY - randRange(18, 40),
-        30,
+        state.destY - randRange(22, 46),
+        28,
         window.innerHeight - 40
       );
 
       state.mode = 'fly_to';
       state.modeTime = 0;
-      state.modeDuration = clamp(dist / 310, 0.72, 1.6);
+      state.modeDuration = clamp(dist / 135, 1.75, 3.25);
       state.hopsSinceFlight = 0;
     };
 
@@ -501,85 +625,174 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       }
     };
 
-    const startTakeoffToRandom = () => {
+    const startTakeoffToRandom = (avoidPoint: AvoidPoint | null = null) => {
+      const nextPerch = pickRandomPerch(
+        state.perch?.id ?? null,
+        false,
+        avoidPoint
+      );
+      state.pendingPerch = nextPerch;
+      state.takeoffStartX = state.x;
+      state.takeoffStartY = state.y;
+      if (nextPerch) {
+        state.dir = nextPerch.x >= state.x ? 1 : -1;
+      }
       state.mode = 'takeoff';
       state.modeTime = 0;
-      state.modeDuration = 0.2;
+      state.modeDuration = 0.42;
       state.subAction = 'idle';
     };
 
-    const triggerApproachReaction = (pointerX: number, isTouchTap: boolean) => {
+    const triggerClickFly = (pointerX: number, pointerY: number) => {
       if (prefersReducedMotion) return;
-      if (state.mode !== 'perched') return;
 
       const now = performance.now();
-      if (now - state.lastSpookAt < 480) return;
+      if (now - state.lastSpookAt < 500) return;
       state.lastSpookAt = now;
 
-      const perch = state.perch;
-      // Sideways hop strictly along wide real elements (footer line or longer text)
-      const canHop =
-        perch &&
-        perch.allowHop &&
-        state.hopsSinceFlight < (isTouchTap ? 1 : 2) &&
-        perch.maxX - perch.minX >= 52;
-
-      if (canHop && perch) {
-        const awayDir: 1 | -1 = state.x >= pointerX ? 1 : -1;
-        const desiredDist = randRange(34, 58);
-        let candidateX = state.x + awayDir * desiredDist;
-
-        if (candidateX < perch.minX || candidateX > perch.maxX) {
-          candidateX = clamp(candidateX, perch.minX, perch.maxX);
-        }
-
-        if (Math.abs(candidateX - state.x) >= 26) {
-          state.dir = candidateX >= state.x ? 1 : -1;
-          state.hopStartX = state.x;
-          state.hopEndX = candidateX;
-          state.hopBaseY = state.y;
-          state.hopHeight = randRange(10, 14);
-          state.mode = 'hop';
-          state.modeTime = 0;
-          state.modeDuration = 0.3;
-          state.hopsSinceFlight += 1;
-          state.subAction = 'idle';
-          perch.x = candidateX;
-          return;
-        }
+      // Only launch from perched state on explicit click/tap
+      if (state.mode === 'perched') {
+        state.cuddleWeight = 0;
+        startTakeoffToRandom({ x: pointerX, y: pointerY });
       }
+    };
 
-      // Otherwise take off gracefully to another visible line, heading, icon, or work title
-      startTakeoffToRandom();
+    let lastPtrX: number | null = null;
+    let lastPtrY: number | null = null;
+
+    const MEDIUM_GAZE_RANGE = 275;
+    const CUDDLE_RADIUS = 38;
+
+    const pointerPress = {
+      active: false,
+      x: 0,
+      y: 0,
+      dragged: false,
+      hitBird: false,
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') {
+        if (
+          pointerPress.active &&
+          Math.hypot(e.clientX - pointerPress.x, e.clientY - pointerPress.y) > 10
+        ) {
+          pointerPress.dragged = true;
+        }
+        return;
+      }
+
+      const now = performance.now();
+      let stepDist = 0;
+      let moveDx = 0;
+
+      if (lastPtrX !== null && lastPtrY !== null) {
+        moveDx = e.clientX - lastPtrX;
+        const moveDy = e.clientY - lastPtrY;
+        stepDist = Math.hypot(moveDx, moveDy);
+      }
+
+      const isFirstMove = lastPtrX === null;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+
+      state.ptrX = e.clientX;
+      state.ptrY = e.clientY;
+      state.ptrSeen = true;
+
+      // Track active drags so dragging/selecting text never triggers flight or cuddle
+      if (pointerPress.active) {
+        if (Math.hypot(e.clientX - pointerPress.x, e.clientY - pointerPress.y) > 8) {
+          pointerPress.dragged = true;
+        }
+        return;
+      }
+
+      // Hover never interferes with flying, hovering, or landing
       if (state.mode !== 'perched') return;
 
       const birdCenterY = state.y - 11;
-      const dist = Math.hypot(e.clientX - state.x, e.clientY - birdCenterY);
-      if (dist < 46) {
-        triggerApproachReaction(e.clientX, false);
-      } else if (dist < 86) {
-        state.approachedAlert = Math.min(1, state.approachedAlert + 0.35);
-        state.dir = e.clientX >= state.x ? 1 : -1;
+      const dist = Math.hypot(state.x - e.clientX, birdCenterY - e.clientY);
+
+      if (dist <= CUDDLE_RADIUS) {
+        // Gentle petting stroke over her head/back increases warm cuddle response
+        if (stepDist > 0.6) {
+          state.cuddleStrokeEnergy = Math.min(
+            1,
+            state.cuddleStrokeEnergy + clamp(stepDist * 0.045, 0.05, 0.32)
+          );
+          if (Math.abs(moveDx) > 0.4) {
+            state.cuddleStrokeDir = clamp(moveDx * 0.12, -1, 1);
+          }
+        }
+        if (state.subAction !== 'idle') {
+          state.subAction = 'idle';
+          state.subTime = 0;
+          state.subDuration = randRange(1.2, 2.0);
+        }
+        return;
       }
+
+      if (isFirstMove || stepDist > 0.25) {
+        state.lastPtrMoveAt = now;
+        if (dist <= MEDIUM_GAZE_RANGE) {
+          // Hold curious gaze briefly (~1.35s) after pointer movement pauses
+          state.gazeHoldUntil = now + 1350;
+          if (
+            dist < 155 &&
+            (state.subAction === 'preen' || state.subAction === 'peck')
+          ) {
+            state.subAction = 'idle';
+            state.subTime = 0;
+            state.subDuration = randRange(1.0, 1.8);
+          }
+        }
+      }
+    };
+
+    const handlePointerLeave = () => {
+      const now = performance.now();
+      state.ptrSeen = false;
+      state.gazeHoldUntil = Math.min(state.gazeHoldUntil, now + 320);
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (state.mode !== 'perched') return;
       const birdCenterY = state.y - 11;
       const dist = Math.hypot(e.clientX - state.x, e.clientY - birdCenterY);
-      const hitDist = e.pointerType === 'touch' ? 56 : 44;
-      if (dist < hitDist) {
-        triggerApproachReaction(e.clientX, e.pointerType === 'touch');
+      const hitDist = e.pointerType === 'touch' ? 54 : 44;
+
+      pointerPress.active = true;
+      pointerPress.x = e.clientX;
+      pointerPress.y = e.clientY;
+      pointerPress.dragged = false;
+      pointerPress.hitBird = state.mode === 'perched' && dist <= hitDist;
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (!pointerPress.active) return;
+      const wasClickOnBird =
+        pointerPress.hitBird &&
+        !pointerPress.dragged &&
+        Math.hypot(e.clientX - pointerPress.x, e.clientY - pointerPress.y) <= 10;
+
+      pointerPress.active = false;
+      pointerPress.hitBird = false;
+      pointerPress.dragged = false;
+
+      if (wasClickOnBird && state.mode === 'perched') {
+        triggerClickFly(e.clientX, e.clientY);
       }
     };
 
+    const handlePointerCancel = () => {
+      pointerPress.active = false;
+      pointerPress.hitBird = false;
+      pointerPress.dragged = false;
+    };
+
     let scrollSyncRafId = 0;
-    let prevDir: 1 | -1 | 0 = 0;
-    let prevBlinking: boolean | null = null;
+    let prevFacingScale = Number.NaN;
+    let prevEyeState: 'open' | 'blink' | 'happy' | null = null;
 
     const syncPerchedElementPosition = () => {
       if (
@@ -637,6 +850,9 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp, { passive: true });
+    window.addEventListener('pointercancel', handlePointerCancel, { passive: true });
+    document.addEventListener('pointerleave', handlePointerLeave, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
     window.addEventListener('scroll', scheduleScrollSync, {
       passive: true,
@@ -651,6 +867,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         state.x = initialPerch.x;
         state.y = initialPerch.y;
         state.dir = initialPerch.x < window.innerWidth * 0.5 ? 1 : -1;
+        state.facingScale = state.dir;
         state.mode = 'perched';
         state.visibleOpacity = 1;
         state.shadowOpacity = 1;
@@ -671,7 +888,8 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       const dt = clamp(rawDtSec, 0.004, 0.045);
 
       state.modeTime += dt;
-      state.approachedAlert = Math.max(0, state.approachedAlert - dt * 1.4);
+      state.cuddleStrokeEnergy = Math.max(0, state.cuddleStrokeEnergy - dt * 1.6);
+      state.cuddleStrokeDir = lerp(state.cuddleStrokeDir, 0, 1 - Math.exp(-4.5 * dt));
 
       // Natural eye blinking
       state.blinkTimer -= dt;
@@ -689,6 +907,8 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       let targetHeadPitch = 0;
       let targetHeadOffsetX = 0;
       let targetHeadOffsetY = 0;
+      let targetEyeShiftX = 0;
+      let targetEyeShiftY = 0;
       let targetBeakOpen = 0;
       let targetTailAngle = 0;
       let targetTailFan = 1;
@@ -696,6 +916,12 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       let targetWingRuffle = 0;
       let targetShadow = 0;
       let wingFreq = 0;
+
+      // Decay cursor attention & cuddle state smoothly whenever not perched
+      if (state.mode !== 'perched') {
+        state.gazeWeight = lerp(state.gazeWeight, 0, 1 - Math.exp(-8 * dt));
+        state.cuddleWeight = lerp(state.cuddleWeight, 0, 1 - Math.exp(-10 * dt));
+      }
 
       if (state.mode === 'waiting') {
         state.visibleOpacity = 0;
@@ -709,9 +935,9 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           }
         }
       } else if (state.mode === 'fly_to') {
-        state.visibleOpacity = Math.min(1, state.visibleOpacity + dt * 4.5);
+        state.visibleOpacity = Math.min(1, state.visibleOpacity + dt * 3.2);
         const u = clamp(state.modeTime / state.modeDuration, 0, 1);
-        const t = easeInOutCubic(u);
+        const t = easeSmoothFlight(u);
         const inv = 1 - t;
 
         const bx =
@@ -725,7 +951,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           3 * inv * t * t * state.ctrl2Y +
           t * t * t * state.destY;
 
-        const undulate = Math.sin(u * Math.PI * 3) * 3.4 * Math.sin(u * Math.PI);
+        const undulate = Math.sin(u * Math.PI * 2.2) * 3.4 * Math.sin(u * Math.PI);
         const prevX = state.x;
         const prevY = state.y;
         state.x = bx;
@@ -733,26 +959,26 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
 
         const vx = state.x - prevX;
         const vy = state.y - prevY;
-        if (Math.abs(vx) > 0.12) {
+        if (Math.abs(vx) > 0.08) {
           state.dir = vx >= 0 ? 1 : -1;
         }
 
-        const glideWindow = u > 0.34 && u < 0.48;
-        wingFreq = glideWindow ? 1.5 : 8.8;
-        targetWingSpread = glideWindow ? 0.55 : 1.0;
-        const slopePitch = clamp((vy / (Math.abs(vx) + 1.2)) * 24, -18, 20);
-        targetBodyPitch = slopePitch + 8;
-        targetHeadPitch = u > 0.72 ? lerp(0, 18, (u - 0.72) / 0.28) : -4;
-        targetTailAngle = -6 + slopePitch * 0.2;
-        targetTailFan = 1.06;
+        const glideWindow = u > 0.3 && u < 0.58;
+        wingFreq = glideWindow ? 1.1 : 5.4;
+        targetWingSpread = glideWindow ? 0.62 : 1.0;
+        const slopePitch = clamp((vy / (Math.abs(vx) + 1.0)) * 20, -16, 18);
+        targetBodyPitch = slopePitch + 6;
+        targetHeadPitch = u > 0.72 ? lerp(0, 18, (u - 0.72) / 0.28) : -3;
+        targetTailAngle = -5 + slopePitch * 0.18;
+        targetTailFan = 1.08;
         targetLegTuck = 1;
         targetShadow = 0;
 
         if (u >= 1) {
-          // Helicopter hover & downward stare before landing on the text/line/icon
+          // Calm helicopter hover & downward stare before landing on the text/line/icon
           state.mode = 'hover_inspect';
           state.modeTime = 0;
-          state.modeDuration = randRange(1.2, 1.8);
+          state.modeDuration = randRange(1.45, 2.05);
           if (state.perch) {
             state.dir = state.perch.x >= state.x ? 1 : -1;
           }
@@ -763,24 +989,24 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         const perch = state.perch;
 
         if (perch) {
-          const hoverBobY = Math.sin(state.modeTime * 5.6 + state.hoverSeed) * 1.8;
-          const hoverDriftX = Math.cos(state.modeTime * 3.2 + state.hoverSeed) * 1.3;
+          const hoverBobY = Math.sin(state.modeTime * 4.2 + state.hoverSeed) * 1.9;
+          const hoverDriftX = Math.cos(state.modeTime * 2.4 + state.hoverSeed) * 1.4;
           const targetHoverX = perch.x - state.dir * 2.2 + hoverDriftX;
           const targetHoverY = perch.y - state.hoverHeight + hoverBobY;
 
-          state.x = lerp(state.x, targetHoverX, 1 - Math.exp(-7 * dt));
-          state.y = lerp(state.y, targetHoverY, 1 - Math.exp(-7 * dt));
+          state.x = lerp(state.x, targetHoverX, 1 - Math.exp(-4.5 * dt));
+          state.y = lerp(state.y, targetHoverY, 1 - Math.exp(-4.5 * dt));
         }
 
-        // Rapid helicopter wingbeats + downward inspection stare
-        wingFreq = 15.2;
+        // Smooth, unhurried helicopter wingbeats + downward inspection stare
+        wingFreq = 10.2;
         targetWingSpread = 1.0;
-        targetBodyPitch = -11 + Math.sin(state.modeTime * 5.6) * 2.2;
-        const stareTilt = Math.sin(u * Math.PI * 2) * 4.5;
+        targetBodyPitch = -10 + Math.sin(state.modeTime * 4.2) * 2.0;
+        const stareTilt = Math.sin(u * Math.PI * 2) * 4.2;
         targetHeadPitch = 28 + stareTilt;
         targetHeadOffsetX = 1.2;
         targetHeadOffsetY = 1.4;
-        targetTailAngle = 19 + Math.sin(state.modeTime * 11) * 2.5;
+        targetTailAngle = 18 + Math.sin(state.modeTime * 8.2) * 2.2;
         targetTailFan = 1.24;
         targetLegTuck = u > 0.72 ? lerp(0.85, 0.25, (u - 0.72) / 0.28) : 0.85;
         targetShadow = 0.2 * u;
@@ -788,7 +1014,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         if (u >= 1) {
           state.mode = 'land';
           state.modeTime = 0;
-          state.modeDuration = 0.34;
+          state.modeDuration = 0.64;
           state.startX = state.x;
           state.startY = state.y;
           syncPerchedElementPosition();
@@ -803,10 +1029,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           state.y = lerp(state.startY, perch.y, eased);
         }
 
-        wingFreq = u < 0.65 ? 12.2 : 3.0;
+        wingFreq = u < 0.65 ? 8.2 : 2.2;
         targetWingSpread = u < 0.55 ? 0.92 : lerp(0.92, 0, (u - 0.55) / 0.45);
         targetBodyPitch = lerp(-12, 3, eased);
-        targetBodyBounceY = u > 0.7 ? Math.sin(((u - 0.7) / 0.3) * Math.PI) * 2.4 : 0;
+        targetBodyBounceY = u > 0.7 ? Math.sin(((u - 0.7) / 0.3) * Math.PI) * 2.2 : 0;
         targetHeadPitch = lerp(22, 0, eased);
         targetTailAngle = lerp(16, -4, eased);
         targetTailFan = lerp(1.18, 1.0, eased);
@@ -851,17 +1077,187 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           targetWingRuffle = 0.2 * flickWave;
         }
 
+        // Hover cuddling emotion & medium-range smart cursor gaze evaluation
+        let gazeHeadPitch = 0;
+        let gazeHeadOffsetX = 0;
+        let gazeHeadOffsetY = 0;
+        let gazeBodyPitch = 0;
+        let gazeBodyBounceY = 0;
+        let gazeTailCounter = 0;
+        let gazeEyeX = 0;
+        let gazeEyeY = 0;
+
+        const ptrDist = state.ptrSeen
+          ? Math.hypot(state.ptrX - state.x, state.ptrY - (state.y - 11))
+          : Infinity;
+        const isCuddleHover =
+          state.ptrSeen &&
+          !pointerPress.active &&
+          ptrDist <= CUDDLE_RADIUS;
+
+        const targetCuddle = isCuddleHover ? 1 : 0;
+        const cuddleRate = targetCuddle > state.cuddleWeight ? 8.5 : 4.2;
+        state.cuddleWeight = lerp(
+          state.cuddleWeight,
+          targetCuddle,
+          1 - Math.exp(-cuddleRate * dt)
+        );
+
+        if (isCuddleHover) {
+          // Keep her sitting cozily while being cuddled (no random takeoff mid-cuddle)
+          if (state.perchElapsed > state.perchTotalDuration - 1.5) {
+            state.perchElapsed = state.perchTotalDuration - 1.5;
+          }
+          // Emit delicate floating cuddle emotion waves (hearts & warmth arcs)
+          state.cuddleEmitTimer -= dt * (1 + state.cuddleStrokeEnergy * 0.65);
+          if (state.cuddleEmitTimer <= 0) {
+            spawnCuddleEmote();
+            state.cuddleEmitTimer = randRange(0.56, 0.78);
+          }
+        } else {
+          // Ready to emit almost immediately the next time she's hovered
+          state.cuddleEmitTimer = Math.min(state.cuddleEmitTimer, 0.14);
+        }
+
+        if (!prefersReducedMotion && state.ptrSeen && !isCuddleHover) {
+          const inRange = ptrDist <= MEDIUM_GAZE_RANGE;
+          const isMovingOrLingering = now <= state.gazeHoldUntil;
+          const rangeFade = inRange
+            ? clamp((MEDIUM_GAZE_RANGE - ptrDist) / 55, 0, 1)
+            : 0;
+          const targetGazeWeight =
+            inRange && isMovingOrLingering ? rangeFade : 0;
+
+          // Responsive rise when noticing cursor, gentle unhurried release after linger
+          const gazeRate = targetGazeWeight > state.gazeWeight ? 9.5 : 3.2;
+          state.gazeWeight = lerp(
+            state.gazeWeight,
+            targetGazeWeight,
+            1 - Math.exp(-gazeRate * dt)
+          );
+
+          if (state.gazeWeight > 0.015) {
+            // Calm horizontal turn with ±26px centerline hysteresis & 240ms cooldown
+            if (
+              state.subAction === 'idle' &&
+              inRange &&
+              isMovingOrLingering &&
+              now - state.lastTurnAt > 240
+            ) {
+              const horizOffset = state.ptrX - state.x;
+              if (horizOffset > 26 && state.dir === -1) {
+                state.dir = 1;
+                state.lastTurnAt = now;
+              } else if (horizOffset < -26 && state.dir === 1) {
+                state.dir = -1;
+                state.lastTurnAt = now;
+              }
+            }
+
+            const headAnchorX = state.x + state.facingScale * 3.8;
+            const headAnchorY = state.y - 14.2;
+            const ptrDx = state.ptrX - headAnchorX;
+            const ptrDy = state.ptrY - headAnchorY;
+            const forwardDist = Math.max(28, Math.abs(ptrDx));
+            const rawAngleDeg =
+              (Math.atan2(ptrDy, forwardDist) * 180) / Math.PI;
+
+            const timeSinceMove = now - state.lastPtrMoveAt;
+            const isLingering = timeSinceMove > 200 && isMovingOrLingering;
+            if (isLingering) {
+              state.gazeCuriousPhase += dt * 3.0;
+            } else {
+              state.gazeCuriousPhase = lerp(
+                state.gazeCuriousPhase,
+                0,
+                1 - Math.exp(-5.5 * dt)
+              );
+            }
+            // Subtle curious micro-head-cock while holding gaze on a resting cursor
+            const lingerCock = isLingering
+              ? Math.sin(state.gazeCuriousPhase) * 3.2
+              : 0;
+
+            gazeHeadPitch = clamp(rawAngleDeg * 0.8, -34, 26) + lingerCock;
+            const upFactor = clamp(-gazeHeadPitch / 34, 0, 1);
+            const downFactor = clamp(gazeHeadPitch / 26, 0, 1);
+            const proximityBoost = clamp(1 - ptrDist / MEDIUM_GAZE_RANGE, 0, 1);
+
+            gazeHeadOffsetX = 0.85 - upFactor * 0.5 + downFactor * 0.65;
+            gazeHeadOffsetY = -upFactor * 1.15 + downFactor * 0.7;
+            gazeBodyPitch = clamp(gazeHeadPitch * 0.22, -6.5, 6.0);
+            gazeBodyBounceY = -upFactor * 0.75 * proximityBoost;
+            gazeTailCounter = -gazeBodyPitch * 0.55;
+            gazeEyeX = clamp((ptrDx * state.dir) / 145, -0.35, 0.55);
+            gazeEyeY = clamp(ptrDy / 145, -0.55, 0.55);
+
+            // Pause auto-departure while actively watching a moving cursor
+            if (
+              state.gazeWeight > 0.55 &&
+              state.perchElapsed > state.perchTotalDuration - 1.2
+            ) {
+              state.perchElapsed = state.perchTotalDuration - 1.2;
+            }
+          }
+        } else {
+          state.gazeWeight = lerp(state.gazeWeight, 0, 1 - Math.exp(-6 * dt));
+        }
+
         if (state.subAction === 'idle') {
           state.idleHeadTimer -= dt;
           if (state.idleHeadTimer <= 0) {
             state.idleHeadTarget = randRange(-9, 10);
             state.idleHeadTimer = randRange(0.85, 1.9);
-            if (Math.random() < 0.26) {
+            if (
+              state.gazeWeight < 0.15 &&
+              state.cuddleWeight < 0.15 &&
+              Math.random() < 0.26
+            ) {
               state.dir = state.dir === 1 ? -1 : 1;
             }
           }
-          targetHeadPitch = state.idleHeadTarget - state.approachedAlert * 8;
-          targetBodyPitch = -state.approachedAlert * 4;
+          const w = state.gazeWeight;
+          let idlePitch = lerp(state.idleHeadTarget, gazeHeadPitch, w);
+          let idleHeadX = lerp(0, gazeHeadOffsetX, w);
+          let idleHeadY = lerp(0, gazeHeadOffsetY, w);
+          let idleBodyPitch = lerp(0, gazeBodyPitch, w);
+          let idleBodyY = breath + lerp(0, gazeBodyBounceY, w);
+          let idleTail =
+            state.tailFlickProgress >= 1 ? lerp(0, gazeTailCounter, w) : targetTailAngle;
+
+          // Blend warm, content cuddling body language on hover
+          const cw = state.cuddleWeight;
+          if (cw > 0.005) {
+            const nuzzleSway = Math.sin(now * 0.0062) * 5.2;
+            const purrBounce = Math.sin(now * 0.009) * 0.45;
+            const cuddleHeadPitch = -9.5 + nuzzleSway + state.cuddleStrokeDir * 4.5;
+            const cuddleHeadX = -0.7 + Math.sin(now * 0.0062) * 0.45;
+            const cuddleHeadY = 1.05 + Math.cos(now * 0.0062) * 0.35;
+            const cuddleBodyPitch = 4.2 + Math.sin(now * 0.0048) * 2.0;
+            const cuddleBodyY = 1.45 + purrBounce;
+            const cuddleTail = 4.5 + Math.sin(now * 0.0072) * 3.4;
+            const cuddleRuffle =
+              0.42 +
+              Math.sin(now * 0.011) * 0.14 +
+              state.cuddleStrokeEnergy * 0.28;
+
+            idlePitch = lerp(idlePitch, cuddleHeadPitch, cw);
+            idleHeadX = lerp(idleHeadX, cuddleHeadX, cw);
+            idleHeadY = lerp(idleHeadY, cuddleHeadY, cw);
+            idleBodyPitch = lerp(idleBodyPitch, cuddleBodyPitch, cw);
+            idleBodyY = lerp(idleBodyY, cuddleBodyY, cw);
+            idleTail = lerp(idleTail, cuddleTail, cw);
+            targetWingRuffle = Math.max(targetWingRuffle, cuddleRuffle * cw);
+          }
+
+          targetHeadPitch = idlePitch;
+          targetHeadOffsetX = idleHeadX;
+          targetHeadOffsetY = idleHeadY;
+          targetBodyPitch = idleBodyPitch;
+          targetBodyBounceY = idleBodyY;
+          targetTailAngle = idleTail;
+          targetEyeShiftX = lerp(0, gazeEyeX, w * (1 - cw));
+          targetEyeShiftY = lerp(0, gazeEyeY, w * (1 - cw));
         } else if (state.subAction === 'chirp') {
           const syllableLen = 0.34;
           const sIdx = Math.floor(state.subTime / syllableLen);
@@ -938,7 +1334,12 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         }
 
         if (state.subTime >= state.subDuration) {
-          if (
+          if (state.cuddleWeight > 0.18) {
+            // Stay cozily in idle cuddle posture while hovered
+            state.subAction = 'idle';
+            state.subTime = 0;
+            state.subDuration = 1.0;
+          } else if (
             !prefersReducedMotion &&
             state.perchElapsed >= state.perchTotalDuration &&
             state.subAction === 'idle'
@@ -973,21 +1374,23 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         }
       } else if (state.mode === 'takeoff') {
         const u = clamp(state.modeTime / state.modeDuration, 0, 1);
-        const crouch = u < 0.45 ? Math.sin((u / 0.45) * Math.PI) : 0;
-        const lift = u >= 0.45 ? easeOutCubic((u - 0.45) / 0.55) : 0;
+        const crouch = u < 0.38 ? Math.sin((u / 0.38) * Math.PI) : 0;
+        const lift = u >= 0.38 ? easeInOutSine((u - 0.38) / 0.62) : 0;
 
-        targetBodyBounceY = crouch * 3.2;
-        targetBodyPitch = crouch * 14 - lift * 14;
+        targetBodyBounceY = crouch * 3.0;
+        targetBodyPitch = crouch * 13 - lift * 13;
         targetWingSpread = lift * 0.95;
-        wingFreq = 11;
-        targetLegTuck = lift * 0.6;
+        wingFreq = 7.2;
+        targetLegTuck = lift * 0.65;
         targetShadow = 1 - lift;
-        if (state.perch) {
-          state.y = state.perch.y - lift * 8;
-        }
+
+        // Smooth continuous upward & forward lift toward the pre-selected next perch
+        state.x = state.takeoffStartX + state.dir * lift * 10;
+        state.y = state.takeoffStartY - lift * 14;
 
         if (u >= 1) {
-          const nextPerch = pickRandomPerch(state.perch?.id ?? null, false);
+          const nextPerch =
+            state.pendingPerch || pickRandomPerch(state.perch?.id ?? null, false);
           if (nextPerch) {
             startFlightTo(nextPerch, false);
           } else {
@@ -998,16 +1401,32 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         }
       }
 
-      const fastSmooth = 1 - Math.exp(-18 * dt);
-      const medSmooth = 1 - Math.exp(-12 * dt);
+      const fastSmooth = 1 - Math.exp(-13 * dt);
+      const headSmooth = 1 - Math.exp(-14.5 * dt);
+      const medSmooth = 1 - Math.exp(-8.5 * dt);
+      const turnSmooth = 1 - Math.exp(-13.5 * dt);
+
+      // Smooth damped horizontal facing scale (1 ↔ -1) for calm, organic side-turns
+      if (Math.abs(state.facingScale - state.dir) < 0.004) {
+        state.facingScale = state.dir;
+      } else {
+        state.facingScale = lerp(state.facingScale, state.dir, turnSmooth);
+      }
+      const turnMidLift = (1 - Math.abs(state.facingScale)) * -1.15;
 
       state.wingPhase += dt * wingFreq * Math.PI * 2;
       state.wingSpread = lerp(state.wingSpread, targetWingSpread, fastSmooth);
       state.bodyPitch = lerp(state.bodyPitch, targetBodyPitch, medSmooth);
-      state.bodyBounceY = lerp(state.bodyBounceY, targetBodyBounceY, fastSmooth);
-      state.headPitch = lerp(state.headPitch, targetHeadPitch, fastSmooth);
-      state.headOffsetX = lerp(state.headOffsetX, targetHeadOffsetX, fastSmooth);
-      state.headOffsetY = lerp(state.headOffsetY, targetHeadOffsetY, fastSmooth);
+      state.bodyBounceY = lerp(
+        state.bodyBounceY,
+        targetBodyBounceY + turnMidLift,
+        fastSmooth
+      );
+      state.headPitch = lerp(state.headPitch, targetHeadPitch, headSmooth);
+      state.headOffsetX = lerp(state.headOffsetX, targetHeadOffsetX, headSmooth);
+      state.headOffsetY = lerp(state.headOffsetY, targetHeadOffsetY, headSmooth);
+      state.eyeShiftX = lerp(state.eyeShiftX, targetEyeShiftX, headSmooth);
+      state.eyeShiftY = lerp(state.eyeShiftY, targetEyeShiftY, headSmooth);
       state.beakOpen = lerp(state.beakOpen, targetBeakOpen, fastSmooth);
       state.tailAngle = lerp(state.tailAngle, targetTailAngle, fastSmooth);
       state.tailFan = lerp(state.tailFan, targetTailFan, medSmooth);
@@ -1027,12 +1446,29 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         rootRef.current.style.opacity = state.visibleOpacity.toFixed(3);
       }
 
-      if (flipRef.current && state.dir !== prevDir) {
-        prevDir = state.dir;
-        flipRef.current.setAttribute(
-          'transform',
-          state.dir === 1 ? '' : 'translate(80 0) scale(-1 1)'
-        );
+      if (
+        flipRef.current &&
+        (Number.isNaN(prevFacingScale) ||
+          Math.abs(state.facingScale - prevFacingScale) > 0.0015)
+      ) {
+        prevFacingScale = state.facingScale;
+        if (state.facingScale === 1) {
+          flipRef.current.setAttribute('transform', '');
+        } else if (state.facingScale === -1) {
+          flipRef.current.setAttribute('transform', 'translate(80 0) scale(-1 1)');
+        } else {
+          // Keep a subtle minimum width through the turn midpoint so the bird pivots smoothly
+          const renderScaleX =
+            Math.abs(state.facingScale) < 0.12
+              ? state.facingScale >= 0
+                ? 0.12
+                : -0.12
+              : state.facingScale;
+          flipRef.current.setAttribute(
+            'transform',
+            `translate(40 0) scale(${renderScaleX.toFixed(3)} 1) translate(-40 0)`
+          );
+        }
       }
 
       if (shadowRef.current) {
@@ -1113,11 +1549,33 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         );
       }
 
-      const isBlinking = state.blinkProgress < 0.72;
-      if (isBlinking !== prevBlinking && eyeOpenRef.current && eyeBlinkRef.current) {
-        prevBlinking = isBlinking;
-        eyeOpenRef.current.style.opacity = isBlinking ? '0' : '1';
-        eyeBlinkRef.current.style.opacity = isBlinking ? '1' : '0';
+      if (eyeCatchlightRef.current) {
+        eyeCatchlightRef.current.setAttribute(
+          'cx',
+          (51.1 + state.eyeShiftX).toFixed(2)
+        );
+        eyeCatchlightRef.current.setAttribute(
+          'cy',
+          (25.5 + state.eyeShiftY).toFixed(2)
+        );
+      }
+
+      const eyeState: 'open' | 'blink' | 'happy' =
+        state.cuddleWeight > 0.35
+          ? 'happy'
+          : state.blinkProgress < 0.72
+          ? 'blink'
+          : 'open';
+      if (
+        eyeState !== prevEyeState &&
+        eyeOpenRef.current &&
+        eyeBlinkRef.current &&
+        eyeHappyRef.current
+      ) {
+        prevEyeState = eyeState;
+        eyeOpenRef.current.style.opacity = eyeState === 'open' ? '1' : '0';
+        eyeBlinkRef.current.style.opacity = eyeState === 'blink' ? '1' : '0';
+        eyeHappyRef.current.style.opacity = eyeState === 'happy' ? '1' : '0';
       }
 
       // Scaled visual monochrome chirp arcs
@@ -1152,6 +1610,49 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
         el.setAttribute(
           'transform',
           `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${(arc.dir * scale).toFixed(3)} ${scale.toFixed(3)})`
+        );
+        el.style.opacity = alpha.toFixed(3);
+      }
+
+      // Floating monochrome cuddle emotion waves (delicate mini-hearts & warmth arcs)
+      for (let i = 0; i < cuddleEmotes.length; i++) {
+        const emote = cuddleEmotes[i];
+        const el = cuddleEmoteRefs.current[i];
+        if (!el) continue;
+
+        if (!emote.active) {
+          if (!emote.domHidden) {
+            emote.domHidden = true;
+            el.style.opacity = '0';
+          }
+          continue;
+        }
+
+        emote.age += dt;
+        const p = emote.age / emote.duration;
+        if (p >= 1) {
+          emote.active = false;
+          emote.domHidden = true;
+          el.style.opacity = '0';
+          continue;
+        }
+
+        const rise = easeOutCubic(p) * emote.riseY;
+        const ex =
+          emote.startX +
+          emote.driftX * p +
+          Math.sin(p * Math.PI * 2.2 + emote.phase) * emote.swayAmp;
+        const ey = emote.startY - rise;
+        const scale = 0.58 + easeOutCubic(Math.min(1, p * 1.6)) * 0.55;
+        const tilt = Math.sin(p * Math.PI * 2 + emote.phase) * 9;
+        const alpha =
+          Math.sin(clamp(p / 0.22, 0, 1) * (Math.PI / 2)) *
+          Math.pow(1 - p, 1.15) *
+          0.82;
+
+        el.setAttribute(
+          'transform',
+          `translate(${ex.toFixed(2)} ${ey.toFixed(2)}) rotate(${tilt.toFixed(1)}) scale(${scale.toFixed(3)})`
         );
         el.style.opacity = alpha.toFixed(3);
       }
@@ -1213,6 +1714,9 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       if (scrollSyncRafId) cancelAnimationFrame(scrollSyncRafId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
+      document.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('scroll', scheduleScrollSync, true);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -1239,6 +1743,26 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
             stroke={palette.chirpArc}
             strokeWidth="1.05"
             strokeLinecap="round"
+            style={{ opacity: 0 }}
+          />
+        ))}
+        {/* Floating cuddle emotion waves (alternating minimal hearts & warm purr-arcs) */}
+        {[0, 1, 2, 3].map((idx) => (
+          <path
+            key={`cuddle-emote-${idx}`}
+            ref={(node) => {
+              cuddleEmoteRefs.current[idx] = node;
+            }}
+            d={
+              idx % 2 === 0
+                ? 'M 0 2.1 C -1.4 0.9 -2.8 -0.2 -2.8 -1.4 C -2.8 -2.3 -2.0 -2.9 -1.2 -2.9 C -0.6 -2.9 -0.15 -2.55 0 -2.05 C 0.15 -2.55 0.6 -2.9 1.2 -2.9 C 2.0 -2.9 2.8 -2.3 2.8 -1.4 C 2.8 -0.2 1.4 0.9 0 2.1 Z'
+                : 'M -3.1 1.1 Q 0 -1.9 3.1 1.1'
+            }
+            fill="none"
+            stroke={palette.chirpArc}
+            strokeWidth="1.05"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             style={{ opacity: 0 }}
           />
         ))}
@@ -1452,7 +1976,13 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
                 {/* Expressive eye */}
                 <g ref={eyeOpenRef}>
                   <circle cx="50.5" cy="26.1" r="1.75" fill={palette.eye} />
-                  <circle cx="51.1" cy="25.5" r="0.6" fill={palette.eyeCatchlight} />
+                  <circle
+                    ref={eyeCatchlightRef}
+                    cx="51.1"
+                    cy="25.5"
+                    r="0.6"
+                    fill={palette.eyeCatchlight}
+                  />
                 </g>
                 <line
                   ref={eyeBlinkRef}
@@ -1462,6 +1992,16 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
                   y2="26.1"
                   stroke={palette.whiteShade}
                   strokeWidth="1.25"
+                  strokeLinecap="round"
+                  style={{ opacity: 0 }}
+                />
+                {/* Warm happy closed-smile eye when being cuddled on hover */}
+                <path
+                  ref={eyeHappyRef}
+                  d="M 48.7 26.5 Q 50.5 24.2 52.3 26.5"
+                  fill="none"
+                  stroke={palette.whitePlumage}
+                  strokeWidth="1.35"
                   strokeLinecap="round"
                   style={{ opacity: 0 }}
                 />
