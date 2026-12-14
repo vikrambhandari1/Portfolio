@@ -411,31 +411,9 @@ export default function App() {
   const lenisRef = useRef<Lenis | null>(null);
   const connectMenuRef = useRef<HTMLDivElement | null>(null);
   const connectPanelRef = useRef<HTMLDivElement | null>(null);
-  const elsewhereCloseTimerRef = useRef<number | null>(null);
   const isProgrammaticScrollRef = useRef(false);
   const programmaticScrollTimerRef = useRef<number | null>(null);
   const scrollRafRef = useRef<number>(0);
-
-  const openElsewhereMenu = useCallback(() => {
-    if (elsewhereCloseTimerRef.current !== null) {
-      window.clearTimeout(elsewhereCloseTimerRef.current);
-      elsewhereCloseTimerRef.current = null;
-    }
-    setHoveredFooterId('elsewhere');
-    setIsConnectOpen(true);
-  }, []);
-
-  const scheduleCloseElsewhereMenu = useCallback(() => {
-    if (elsewhereCloseTimerRef.current !== null) {
-      window.clearTimeout(elsewhereCloseTimerRef.current);
-    }
-    elsewhereCloseTimerRef.current = window.setTimeout(() => {
-      setIsConnectOpen(false);
-      setHoveredSocialId(null);
-      setHoveredFooterId((prev) => (prev === 'elsewhere' ? null : prev));
-      elsewhereCloseTimerRef.current = null;
-    }, 115);
-  }, []);
 
   const projectSections = useMemo(
     () => (activeProject ? getSectionsForProject(activeProject) : []),
@@ -474,9 +452,6 @@ export default function App() {
     document.addEventListener('pointerdown', handleOutsidePointer);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      if (elsewhereCloseTimerRef.current !== null) {
-        window.clearTimeout(elsewhereCloseTimerRef.current);
-      }
       document.removeEventListener('pointerdown', handleOutsidePointer);
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -1477,180 +1452,149 @@ export default function App() {
                   {isConnectOpen && (
                     <motion.div
                       ref={connectPanelRef}
-                      onMouseEnter={() => {
-                        if (!isTouchDevice) openElsewhereMenu();
-                      }}
-                      onMouseLeave={() => {
-                        if (!isTouchDevice) scheduleCloseElsewhereMenu();
-                      }}
+                      role="menu"
+                      aria-label="Elsewhere links"
+                      onMouseLeave={() => setHoveredSocialId(null)}
                       initial={{
                         opacity: 0,
-                        y: 10,
-                        scale: 0.97,
-                        filter: 'blur(5px)',
+                        y: 8,
+                        scale: 0.98,
                       }}
                       animate={{
                         opacity: 1,
                         y: 0,
                         scale: 1,
-                        filter: 'blur(0px)',
                       }}
                       exit={{
                         opacity: 0,
-                        y: 8,
-                        scale: 0.975,
-                        filter: 'blur(4px)',
+                        y: 6,
+                        scale: 0.985,
                       }}
                       transition={{
-                        type: 'spring',
-                        stiffness: 420,
-                        damping: 32,
-                        mass: 0.68,
+                        duration: 0.22,
+                        ease: [0.22, 1, 0.36, 1],
                       }}
-                      className="absolute left-0 right-0 bottom-full pb-3 z-40 origin-bottom"
+                      className={`absolute left-0 right-0 bottom-[calc(100%+12px)] z-40 origin-bottom overflow-hidden w-full p-2 rounded-[20px] backdrop-blur-[24px] backdrop-saturate-[1.6] flex flex-col gap-1 will-change-transform ${
+                        isDark
+                          ? 'bg-gradient-to-br from-white/[0.14] via-slate-200/[0.06] to-white/[0.10] border border-white/[0.09] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(255,255,255,0.04)]'
+                          : 'bg-gradient-to-br from-[#4F667C]/62 via-[#3F566C]/54 to-[#4D647A]/58 border border-white/[0.14] shadow-[0_18px_42px_-12px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(255,255,255,0.05)]'
+                      }`}
                     >
+                      {/* Soft diagonal frosted light diffusion across the glass surface */}
                       <div
-                        role="menu"
-                        aria-label="Elsewhere links"
-                        onMouseLeave={() => setHoveredSocialId(null)}
-                        className={`w-full p-2 rounded-2xl backdrop-blur-2xl backdrop-saturate-[1.7] flex flex-col gap-1 ${
-                          isDark
-                            ? 'bg-[#17191D]/92 border border-sky-100/[0.13] shadow-[0_0_0_0.5px_rgba(206,226,248,0.07),0_6px_16px_rgba(0,0,0,0.4),0_20px_44px_-10px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(224,238,255,0.14)]'
-                            : 'bg-[#FBFDFE]/92 border border-slate-400/[0.18] shadow-[0_0_0_0.5px_rgba(148,172,202,0.09),0_4px_12px_rgba(15,23,42,0.06),0_18px_40px_-10px_rgba(15,23,42,0.14),inset_0_1px_1px_rgba(255,255,255,0.96)]'
-                        }`}
-                      >
-                        {elsewhereLinks.map((item, idx) => {
-                          const isItemHovered = hoveredSocialId === item.id;
-                          const isItemDimmed =
-                            hoveredSocialId !== null && !isItemHovered;
-                          return (
-                            <React.Fragment key={item.id}>
-                              {item.isResume && (
-                                <div
-                                  aria-hidden="true"
-                                  className={`mx-2 my-1 h-px ${
-                                    isDark
-                                      ? 'bg-white/[0.08]'
-                                      : 'bg-black/[0.07]'
-                                  }`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-[20px] bg-gradient-to-br from-white/[0.14] via-transparent to-white/[0.06]"
+                      />
+                      {elsewhereLinks.map((item) => {
+                        const isItemHovered = hoveredSocialId === item.id;
+                        const isItemDimmed =
+                          hoveredSocialId !== null && !isItemHovered;
+                        return (
+                          <React.Fragment key={item.id}>
+                            {item.isResume && (
+                              <div
+                                aria-hidden="true"
+                                className="relative z-10 mx-2 my-1 h-px bg-white/[0.08]"
+                              />
+                            )}
+                            <motion.a
+                              role="menuitem"
+                              href={item.href}
+                              target="_blank"
+                              rel="noreferrer"
+                              download={item.download}
+                              animate={{
+                                opacity: isItemDimmed ? 0.56 : 1,
+                              }}
+                              transition={{
+                                opacity: { duration: 0.16 },
+                              }}
+                              whileTap={{ scale: 0.985 }}
+                              onPointerDown={(e) => {
+                                if (e.pointerType === 'touch') {
+                                  pulseSocialTouch(item.id);
+                                }
+                              }}
+                              onMouseEnter={() => {
+                                if (!isTouchDevice) {
+                                  setHoveredSocialId(item.id);
+                                }
+                              }}
+                              onFocus={() => setHoveredSocialId(item.id)}
+                              onBlur={() => setHoveredSocialId(null)}
+                              onClick={() => {
+                                setIsConnectOpen(false);
+                                setHoveredSocialId(null);
+                              }}
+                              className={`relative z-10 min-h-[46px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-[14px] transition-colors duration-150 ${
+                                isItemHovered ? 'text-white' : 'text-white/95'
+                              }`}
+                            >
+                              {isItemHovered && (
+                                <motion.span
+                                  layoutId="elsewhere-row-pill"
+                                  className="absolute inset-0 rounded-xl z-0 bg-white/[0.13]"
+                                  transition={{
+                                    type: 'spring',
+                                    stiffness: 480,
+                                    damping: 34,
+                                    mass: 0.55,
+                                  }}
                                 />
                               )}
-                              <motion.a
-                                role="menuitem"
-                                href={item.href}
-                                target="_blank"
-                                rel="noreferrer"
-                                download={item.download}
-                                initial={{ opacity: 0, y: 4 }}
-                                animate={{
-                                  opacity: isItemDimmed ? 0.5 : 1,
-                                  y: 0,
-                                }}
-                                transition={{
-                                  opacity: { duration: 0.16 },
-                                  y: {
-                                    delay: idx * 0.022,
-                                    duration: 0.3,
-                                    ease: [0.22, 1, 0.36, 1],
-                                  },
-                                }}
-                                whileTap={{ scale: 0.985 }}
-                                onPointerDown={(e) => {
-                                  if (e.pointerType === 'touch') {
-                                    pulseSocialTouch(item.id);
-                                  }
-                                }}
-                                onMouseEnter={() => {
-                                  if (!isTouchDevice) {
-                                    setHoveredSocialId(item.id);
-                                  }
-                                }}
-                                onFocus={() => setHoveredSocialId(item.id)}
-                                onBlur={() => setHoveredSocialId(null)}
-                                onClick={() => {
-                                  setIsConnectOpen(false);
-                                  setHoveredSocialId(null);
-                                }}
-                                className={`relative min-h-[46px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-[14px] transition-colors duration-150 ${
-                                  isItemHovered
-                                    ? isDark
-                                      ? 'text-[#FFFFFF]'
-                                      : 'text-[#09090B]'
-                                    : isDark
-                                    ? 'text-[#A1A1AA]'
-                                    : 'text-[#52525B]'
-                                }`}
-                              >
-                                {isItemHovered && (
-                                  <motion.span
-                                    layoutId="elsewhere-row-pill"
-                                    className={`absolute inset-0 rounded-xl -z-10 ${
-                                      isDark
-                                        ? 'bg-white/[0.09]'
-                                        : 'bg-black/[0.055]'
-                                    }`}
-                                    transition={{
-                                      type: 'spring',
-                                      stiffness: 480,
-                                      damping: 34,
-                                      mass: 0.55,
-                                    }}
-                                  />
-                                )}
-                                <span className="inline-flex items-center gap-3 min-w-0">
-                                  <motion.span
-                                    animate={{
-                                      scale: isItemHovered ? 1.08 : 1,
-                                      y: isItemHovered ? -0.5 : 0,
-                                    }}
-                                    transition={{
-                                      type: 'spring',
-                                      stiffness: 440,
-                                      damping: 26,
-                                    }}
-                                    className="inline-flex items-center justify-center shrink-0"
-                                  >
-                                    {item.icon}
-                                  </motion.span>
-                                  <motion.span
-                                    animate={{ x: isItemHovered ? 2 : 0 }}
-                                    transition={{
-                                      type: 'spring',
-                                      stiffness: 440,
-                                      damping: 28,
-                                    }}
-                                    className="font-medium truncate"
-                                  >
-                                    {item.label}
-                                  </motion.span>
-                                </span>
-
+                              <span className="relative z-10 inline-flex items-center gap-3 min-w-0">
                                 <motion.span
                                   animate={{
-                                    opacity: isItemHovered
-                                      ? 0.78
-                                      : item.isResume
-                                      ? 0.48
-                                      : 0.34,
-                                    x: isItemHovered ? 0 : -2,
+                                    scale: isItemHovered ? 1.08 : 1,
+                                    y: isItemHovered ? -0.5 : 0,
                                   }}
                                   transition={{
-                                    duration: 0.18,
-                                    ease: [0.22, 1, 0.36, 1],
+                                    type: 'spring',
+                                    stiffness: 440,
+                                    damping: 26,
                                   }}
-                                  className="inline-flex items-center shrink-0"
+                                  className="inline-flex items-center justify-center shrink-0 text-white"
                                 >
-                                  {item.isResume ? (
-                                    <Download className="w-3.5 h-3.5" />
-                                  ) : (
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
-                                  )}
+                                  {item.icon}
                                 </motion.span>
-                              </motion.a>
-                            </React.Fragment>
-                          );
-                        })}
-                      </div>
+                                <motion.span
+                                  animate={{ x: isItemHovered ? 2 : 0 }}
+                                  transition={{
+                                    type: 'spring',
+                                    stiffness: 440,
+                                    damping: 28,
+                                  }}
+                                  className="font-medium truncate text-white"
+                                >
+                                  {item.label}
+                                </motion.span>
+                              </span>
+
+                              <motion.span
+                                animate={{
+                                  opacity: isItemHovered
+                                    ? 0.95
+                                    : item.isResume
+                                    ? 0.72
+                                    : 0.62,
+                                  x: isItemHovered ? 0 : -2,
+                                }}
+                                transition={{
+                                  duration: 0.18,
+                                  ease: [0.22, 1, 0.36, 1],
+                                }}
+                                className="relative z-10 inline-flex items-center shrink-0 text-white"
+                              >
+                                {item.isResume ? (
+                                  <Download className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                )}
+                              </motion.span>
+                            </motion.a>
+                          </React.Fragment>
+                        );
+                      })}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -1661,10 +1605,14 @@ export default function App() {
                     ref={connectMenuRef}
                     className="relative"
                     onMouseEnter={() => {
-                      if (!isTouchDevice) openElsewhereMenu();
+                      if (!isTouchDevice) setHoveredFooterId('elsewhere');
                     }}
                     onMouseLeave={() => {
-                      if (!isTouchDevice) scheduleCloseElsewhereMenu();
+                      if (!isTouchDevice) {
+                        setHoveredFooterId((prev) =>
+                          prev === 'elsewhere' ? null : prev
+                        );
+                      }
                     }}
                   >
                     <motion.button
@@ -1676,10 +1624,6 @@ export default function App() {
                         }
                       }}
                       onClick={() => {
-                        if (elsewhereCloseTimerRef.current !== null) {
-                          window.clearTimeout(elsewhereCloseTimerRef.current);
-                          elsewhereCloseTimerRef.current = null;
-                        }
                         setIsConnectOpen((prev) => {
                           const next = !prev;
                           if (!next) {
@@ -1699,7 +1643,7 @@ export default function App() {
                       }}
                       aria-expanded={isConnectOpen}
                       aria-haspopup="menu"
-                      className={`relative min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                      className={`relative min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                         hoveredFooterId === 'elsewhere' || isConnectOpen
                           ? `${highlightText} font-medium`
                           : hoveredFooterId !== null
@@ -1707,7 +1651,8 @@ export default function App() {
                           : mutedText
                       }`}
                     >
-                      {(hoveredFooterId === 'elsewhere' || isConnectOpen) && (
+                      {(hoveredFooterId === 'elsewhere' ||
+                        (isConnectOpen && hoveredFooterId !== 'email')) && (
                         <motion.span
                           layoutId="footer-hover-pill"
                           className={`absolute inset-0 rounded-md ${pillBg} -z-10`}
@@ -1720,6 +1665,66 @@ export default function App() {
                         />
                       )}
                       <span>Elsewhere</span>
+                      <motion.span
+                        animate={{
+                          x:
+                            hoveredFooterId === 'elsewhere' || isConnectOpen
+                              ? 1
+                              : 0,
+                          y:
+                            hoveredFooterId === 'elsewhere' || isConnectOpen
+                              ? -1
+                              : 0,
+                          scale:
+                            hoveredFooterId === 'elsewhere' || isConnectOpen
+                              ? 1.08
+                              : 1,
+                        }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 420,
+                          damping: 22,
+                        }}
+                        className="inline-flex items-center opacity-70"
+                      >
+                        <svg
+                          width="13.5"
+                          height="13.5"
+                          viewBox="0 0 18 18"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          aria-hidden="true"
+                          className="overflow-visible -rotate-45"
+                        >
+                          <line
+                            x1="4"
+                            y1="9"
+                            x2="13.5"
+                            y2="9"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                          />
+                          <line
+                            x1="7.5"
+                            y1="4"
+                            x2="13.75"
+                            y2="9"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                          />
+                          <line
+                            x1="7.5"
+                            y1="14"
+                            x2="13.75"
+                            y2="9"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </motion.span>
                     </motion.button>
                   </div>
                 </div>
