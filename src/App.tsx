@@ -1356,21 +1356,13 @@ export default function App() {
               {/* 2. Basic Details About Me (Benji Taylor Format) */}
               <section className={`space-y-3.5 text-[14.5px] ${mutedText}`}>
                 <p>
-                  I’m a{' '}
-                  <span className={highlightText}>UI &amp; UX Designer</span>{' '}
-                  with{' '}
-                  <span className={highlightText}>6+ years of experience</span>{' '}
-                  turning complex problems into intuitive digital experiences. I
-                  combine creative thinking, strategic problem-solving, and
-                  emerging AI technologies to bring ideas to life and create
-                  meaningful digital products.
-                </p>
-
-                <p>
-                  I enjoy exploring new tools, experimenting with innovative
-                  approaches, and finding smarter ways to transform ideas into
-                  reality. I’m currently based in{' '}
-                  <span className={highlightText}>New Delhi, India</span>.
+                  Hi, I’m a self-taught{' '}
+                  <span className={highlightText}>UI/UX Designer</span> with{' '}
+                  <span className={highlightText}>6+ years of experience</span>.
+                  I love solving problems, knowing that thoughtful design can
+                  make everyday experiences better for so many people. Beyond
+                  design, I have a soft spot for football and a curiosity for
+                  exploring and building new things.
                 </p>
               </section>
 
