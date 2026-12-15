@@ -499,7 +499,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
 
         {/* High-res Behance Website Showcase Crops */}
         <div className="space-y-4">
-          <div className={`rounded-xl overflow-hidden p-2.5 ${cardSurface}`}>
+          <figure className={`rounded-xl overflow-hidden p-2.5 ${cardSurface}`}>
             <img
               src="/assets/kept-health/website-screen-1.jpg"
               alt="K'ept Health Website Platform Overview"
@@ -507,8 +507,11 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
               loading="lazy"
               decoding="async"
             />
-          </div>
-          <div className={`rounded-xl overflow-hidden p-2.5 ${cardSurface}`}>
+            <figcaption className={`pt-2.5 pb-1 px-1 text-[11.5px] italic text-center ${subtleText}`}>
+              K&apos;ept Health web platform overview — product positioning &amp; clinical clarity
+            </figcaption>
+          </figure>
+          <figure className={`rounded-xl overflow-hidden p-2.5 ${cardSurface}`}>
             <img
               src="/assets/kept-health/website-screen-2.jpg"
               alt="K'ept Health Website Hero — Health, Powered by Women"
@@ -516,7 +519,10 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
               loading="lazy"
               decoding="async"
             />
-          </div>
+            <figcaption className={`pt-2.5 pb-1 px-1 text-[11.5px] italic text-center ${subtleText}`}>
+              Website hero showcase — &ldquo;Health, Powered by Women&rdquo;
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -792,7 +798,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
           className={`rounded-xl p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center ${cardSurface}`}
         >
           {/* Onboarding Screen Preview ("Take a Deep Breath") */}
-          <div className="sm:col-span-5 flex justify-center">
+          <figure className="sm:col-span-5 flex flex-col items-center">
             <div className="w-full max-w-[210px] rounded-2xl overflow-hidden border border-white/10 shadow-xl">
               <img
                 src="/assets/kept-health/onboarding-screen.jpg"
@@ -802,7 +808,10 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
                 decoding="async"
               />
             </div>
-          </div>
+            <figcaption className={`pt-2.5 text-[11.5px] italic text-center ${subtleText}`}>
+              Onboarding entry screen — &ldquo;Take a Deep Breath&rdquo;
+            </figcaption>
+          </figure>
 
           {/* 5 Core UI Design Pillars */}
           <div className="sm:col-span-7 space-y-4">
@@ -1005,7 +1014,7 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
         </div>
 
         {/* Full 9-Screen High-Resolution Showcase from Behance Board */}
-        <div className={`rounded-xl overflow-hidden p-3 sm:p-4 space-y-3 ${cardSurface}`}>
+        <figure className={`rounded-xl overflow-hidden p-3 sm:p-4 space-y-3 ${cardSurface}`}>
           <div className="flex items-center justify-between px-1">
             <span className={`text-[12px] font-medium ${highlightText}`}>
               High-Fidelity Mobile UI Showcase
@@ -1021,7 +1030,10 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
             loading="lazy"
             decoding="async"
           />
-        </div>
+          <figcaption className={`px-1 text-[11.5px] italic text-center ${subtleText}`}>
+            Selected screens from the 50+ mobile UI library — dashboard, skin scanner, and results
+          </figcaption>
+        </figure>
       </section>
     </div>
   );

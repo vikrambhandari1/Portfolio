@@ -51,19 +51,19 @@
    ========================================================================= */
 @keyframes euclidInL {
   0% {
-    transform: translateX(-12%) rotate(-8deg);
+    transform: translate3d(-10%, 0, 0) rotate(-7deg);
     opacity: 0;
   }
 }
 @keyframes euclidInR {
   0% {
-    transform: translateX(12%) rotate(8deg);
+    transform: translate3d(10%, 0, 0) rotate(7deg);
     opacity: 0;
   }
 }
 @keyframes euclidRise {
   0% {
-    transform: translateY(30px);
+    transform: translate3d(0, 22px, 0);
     opacity: 0;
   }
 }
@@ -347,6 +347,7 @@
   padding: 6% 5% 0;
   overflow: hidden;
   aspect-ratio: 16 / 9.2;
+  contain: layout style paint;
 }
 
 .euclid-cs .art-in {
@@ -413,6 +414,7 @@
 .euclid-cs figcaption {
   font-size: 12px;
   text-align: center;
+  font-style: italic;
 }
 
 .euclid-cs .cap {
@@ -429,12 +431,43 @@
   background: var(--e-panel);
   border-radius: 13px;
   padding: 10px;
+  contain: layout style paint;
+  overflow: hidden;
 }
 
 .euclid-cs .frame img {
+  width: 100%;
+  height: auto;
   border-radius: 6px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.07);
   cursor: zoom-in;
+  background: transparent;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  backface-visibility: hidden;
+}
+
+.euclid-cs .win img {
+  opacity: 1;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  backface-visibility: hidden;
+}
+
+.euclid-cs .frame img.euclid-img-loading {
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(1.014);
+  will-change: opacity, transform;
+}
+
+.euclid-cs .win img.euclid-img-loading {
+  opacity: 0;
+  will-change: opacity;
+}
+
+.euclid-cs .frame img.euclid-img-ready {
   background: #fff;
 }
 
@@ -452,6 +485,7 @@
 
 .euclid-cs .chip {
   display: inline-block;
+  font-style: normal;
   font-size: 11px;
   line-height: 16px;
   padding: 0 7px;
@@ -1124,13 +1158,41 @@
   }
 }
 
-.euclid-cs footer {
-  font-size: 12px;
-  padding-bottom: 16px;
+.euclid-cs footer.euclid-note-footer {
+  margin-top: 32px;
+  padding-bottom: 0;
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
-.euclid-cs footer p {
-  padding-top: 16px;
+.euclid-cs .euclid-note-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--e-panel);
+  border: 1px solid var(--e-line);
+  color: var(--e-mute);
+}
+
+.euclid-cs .euclid-note-mark {
+  font-family: 'Caveat', cursive;
+  font-size: 18px;
+  line-height: 20px;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--e-ink);
+  opacity: 0.78;
+}
+
+.euclid-cs .euclid-note-card p {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  font-style: italic;
+  color: var(--e-mute);
 }
 
 .euclid-cs .stackcards > div > h3,
@@ -1377,13 +1439,41 @@
   margin-top: 6px;
 }
 
+.euclid-cs .rv {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.66s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.euclid-cs .gallery.rv,
+.euclid-cs .pair.rv {
+  transform: translate3d(-50%, 0, 0);
+}
+
+.euclid-cs .rv.rv-pending {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  will-change: opacity, transform;
+}
+
+.euclid-cs .gallery.rv.rv-pending,
+.euclid-cs .pair.rv.rv-pending {
+  opacity: 0;
+  transform: translate3d(-50%, 14px, 0);
+  will-change: opacity, transform;
+}
+
 .euclid-cs .rv.in {
-  animation: euclidUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .euclid-cs .gallery.rv.in,
 .euclid-cs .pair.rv.in {
-  animation-name: euclidUpW;
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

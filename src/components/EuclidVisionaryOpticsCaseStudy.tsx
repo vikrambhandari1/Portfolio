@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 export interface EuclidVisionaryOpticsCaseStudyProps {
@@ -68,38 +68,123 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [zoomed, setZoomed] = useState<{ src: string; alt: string } | null>(null);
 
-  // Scroll-reveal animation observer
-  useEffect(() => {
+  // Zero-flash GPU scroll-reveal + preemptive off-thread image pre-warming & subtle decode fade-in
+  useLayoutEffect(() => {
     const container = rootRef.current;
     if (!container) return;
 
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
 
-    const elements = Array.from(container.querySelectorAll<HTMLElement>('.rv'));
-    const observer = new IntersectionObserver(
+    let isCancelled = false;
+    const cleanups: Array<() => void> = [];
+
+    // 1. Pre-warm & smoothly decode every screenshot to eliminate fast-scroll pop-in & layout jank
+    const images = Array.from(container.querySelectorAll<HTMLImageElement>('img'));
+
+    const revealImage = (img: HTMLImageElement) => {
+      if (isCancelled) return;
+      const finish = () => {
+        if (isCancelled) return;
+        requestAnimationFrame(() => {
+          if (isCancelled) return;
+          img.classList.remove('euclid-img-loading');
+          img.classList.add('euclid-img-ready');
+        });
+      };
+
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish, finish);
+      } else {
+        finish();
+      }
+    };
+
+    const prewarmObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            observer.unobserve(entry.target);
+            const img = entry.target as HTMLImageElement;
+            if (img.loading === 'lazy') {
+              img.loading = 'eager';
+            }
+            prewarmObserver.unobserve(img);
           }
         });
       },
-      { rootMargin: '0px 0px -8% 0px' }
+      { rootMargin: '1400px 0px 1400px 0px' }
     );
 
-    elements.forEach((el) => {
-      if (el.getBoundingClientRect().top > window.innerHeight) {
-        observer.observe(el);
-      } else {
-        el.classList.add('in');
+    images.forEach((img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        img.classList.remove('euclid-img-loading');
+        img.classList.add('euclid-img-ready');
+        return;
+      }
+
+      if (!prefersReduced) {
+        img.classList.add('euclid-img-loading');
+      }
+
+      const onLoad = () => revealImage(img);
+      const onError = () => {
+        img.classList.remove('euclid-img-loading');
+      };
+
+      img.addEventListener('load', onLoad, { once: true });
+      img.addEventListener('error', onError, { once: true });
+      cleanups.push(() => {
+        img.removeEventListener('load', onLoad);
+        img.removeEventListener('error', onError);
+      });
+
+      if (img.loading === 'lazy') {
+        prewarmObserver.observe(img);
       }
     });
 
-    return () => observer.disconnect();
+    // 2. Smooth scroll-reveal applied BEFORE first paint so elements never snap backwards during fast scrolls
+    const elements = Array.from(container.querySelectorAll<HTMLElement>('.rv'));
+    let revealObserver: IntersectionObserver | null = null;
+
+    if (!prefersReduced) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+              const el = entry.target as HTMLElement;
+              el.classList.remove('rv-pending');
+              el.classList.add('in');
+              revealObserver?.unobserve(el);
+            }
+          });
+        },
+        { rootMargin: '0px 0px 72px 0px', threshold: 0.01 }
+      );
+
+      elements.forEach((el) => {
+        if (el.getBoundingClientRect().top > window.innerHeight - 16) {
+          el.classList.add('rv-pending');
+          revealObserver?.observe(el);
+        } else {
+          el.classList.remove('rv-pending');
+          el.classList.add('in');
+        }
+      });
+    } else {
+      elements.forEach((el) => {
+        el.classList.remove('rv-pending');
+        el.classList.add('in');
+      });
+    }
+
+    return () => {
+      isCancelled = true;
+      prewarmObserver.disconnect();
+      revealObserver?.disconnect();
+      cleanups.forEach((fn) => fn());
+    };
   }, []);
 
   // Close lightbox on Escape key
@@ -182,6 +267,8 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
                   </div>
                   <img
                     decoding="async"
+                    loading="eager"
+                    fetchPriority="high"
                     src={IMG.legacyBrandAOrder}
                     width={1600}
                     height={720}
@@ -196,6 +283,8 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
                   </div>
                   <img
                     decoding="async"
+                    loading="eager"
+                    fetchPriority="high"
                     src={IMG.legacyBrandBLensParams}
                     width={1570}
                     height={717}
@@ -210,6 +299,8 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
                   </div>
                   <img
                     decoding="async"
+                    loading="eager"
+                    fetchPriority="high"
                     src={IMG.finalBrandAOrder}
                     width={1512}
                     height={1568}
@@ -514,7 +605,7 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
               </figcaption>
             </figure>
           </div>
-          <p className="small mute" style={{ marginTop: '8px' }}>
+          <p className="small mute italic" style={{ marginTop: '8px' }}>
             Brand, customer, patient and staff names are hidden in all screens.
           </p>
 
@@ -1808,7 +1899,7 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
                 </figcaption>
               </figure>
             </div>
-            <p className="mute small" style={{ marginTop: '48px', textAlign: 'center' }}>
+            <p className="mute small italic" style={{ marginTop: '48px', textAlign: 'center' }}>
               The final design kept them at the bottom left, where people were used to finding them.
             </p>
           </div>
@@ -2958,129 +3049,18 @@ export const EuclidVisionaryOpticsCaseStudy: React.FC<EuclidVisionaryOpticsCaseS
               </p>
             </div>
           </div>
-          <div className="sub">
-            <h3>What I&apos;d do next</h3>
-            <div className="next">
-              <div className="card rv">
-                <span className="ico" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 40 40"
-                    shapeRendering="geometricPrecision"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle className="m" cx="20" cy="20" r="14" strokeDasharray="2 2.5" />
-                    <circle className="m" cx="20" cy="20" r="9" strokeDasharray="2 2.5" />
-                    <circle className="d" pathLength={1} cx="20" cy="20" r="3.5" />
-                    <path className="d" pathLength={1} d="M20 20L30 10M20 20l10 6" />
-                    <rect
-                      className="n"
-                      x="28.4"
-                      y="8.4"
-                      width="3.2"
-                      height="3.2"
-                      fill="currentColor"
-                      stroke="none"
-                    />
-                    <rect
-                      className="n"
-                      x="28.4"
-                      y="24.4"
-                      width="3.2"
-                      height="3.2"
-                      fill="currentColor"
-                      stroke="none"
-                    />
-                  </svg>
-                </span>
-                <b>Measure it</b>
-                <p className="mute small">
-                  Compare time per order and remake or correction rates before and after the change.
-                </p>
-              </div>
-              <div className="card rv">
-                <span className="ico" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 40 40"
-                    shapeRendering="geometricPrecision"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle className="d" pathLength={1} cx="15" cy="14" r="5" />
-                    <path className="d" pathLength={1} d="M6 31c1-6 5-9 9-9s8 3 9 9" />
-                    <circle className="m" cx="29" cy="24" r="6" strokeDasharray="2 2.5" />
-                    <path className="d" pathLength={1} d="M29 16v4M29 28v4M21 24h4M33 24h4" />
-                    <rect
-                      className="n"
-                      x="27.4"
-                      y="22.4"
-                      width="3.2"
-                      height="3.2"
-                      fill="currentColor"
-                      stroke="none"
-                    />
-                  </svg>
-                </span>
-                <b>Test with a new hire</b>
-                <p className="mute small">
-                  Watch someone in their first week place one order of each lens type, and fix where
-                  they hesitate.
-                </p>
-              </div>
-              <div className="card rv">
-                <span className="ico" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 40 40"
-                    shapeRendering="geometricPrecision"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path className="d" pathLength={1} d="M14 11h20M14 20h20M14 29h13" />
-                    <rect
-                      className="n"
-                      x="6.4"
-                      y="9.4"
-                      width="3.2"
-                      height="3.2"
-                      fill="currentColor"
-                      stroke="none"
-                    />
-                    <rect
-                      className="n"
-                      x="6.4"
-                      y="18.4"
-                      width="3.2"
-                      height="3.2"
-                      fill="currentColor"
-                      stroke="none"
-                    />
-                    <rect className="d" pathLength={1} x="6.4" y="27.4" width="3.2" height="3.2" />
-                    <path className="m" d="M8 11v18" strokeDasharray="2 2.5" />
-                  </svg>
-                </span>
-                <b>Bring the order list along</b>
-                <p className="mute small">
-                  Give order history and dashboards the same structure and vocabulary as order
-                  creation.
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      <footer className="band">
+      <footer className="euclid-note-footer">
         <div className="wrap">
-          <p>
-            Screens come from the project&apos;s Figma file. Brand, customer, patient and staff
-            names are hidden for confidentiality.
-          </p>
+          <div className="euclid-note-card">
+            <span className="euclid-note-mark">Note mark</span>
+            <p>
+              Screens come from the project&apos;s Figma file. Brand, customer, patient and staff
+              names are hidden for confidentiality.
+            </p>
+          </div>
         </div>
       </footer>
 

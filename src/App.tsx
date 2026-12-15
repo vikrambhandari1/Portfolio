@@ -24,6 +24,7 @@ import {
   FileText,
   ArrowUpRight,
   Download,
+  Star,
 } from 'lucide-react';
 import {
   DESIGNER_INFO,
@@ -1166,7 +1167,7 @@ export default function App() {
             </aside>
 
             {/* CENTER CASE STUDY BODY COLUMN (Exact 550px content width with Lenis inertial smooth scroll) */}
-            <div className="w-full px-6 pt-16 xl:pt-[72px] pb-36 overflow-x-clip">
+            <div className="w-full px-6 pt-16 xl:pt-[72px] pb-24 xl:pb-5 overflow-x-clip">
               <div
                 data-selectable-content="true"
                 className="w-full max-w-[550px] mx-auto space-y-16 select-text"
@@ -1248,6 +1249,20 @@ export default function App() {
                 ))
               )}
               </Suspense>
+
+              {/* Unified Case Study 3-Star Footer Divider */}
+              <div
+                aria-hidden="true"
+                className={`mt-5! pt-0 flex items-center gap-4 opacity-40 ${highlightText}`}
+              >
+                <div className={`h-px flex-1 ${dividerLineClass}`} />
+                <div className="flex items-center gap-2.5">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <Star className="w-5 h-5 fill-current" />
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                </div>
+                <div className={`h-px flex-1 ${dividerLineClass}`} />
+              </div>
               </div>
             </div>
           </motion.div>

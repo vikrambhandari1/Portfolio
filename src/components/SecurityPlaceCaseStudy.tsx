@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Image as ImageIcon, Star } from 'lucide-react';
+import { Image as ImageIcon } from 'lucide-react';
 
 export interface SecurityPlaceTopic {
   id: string;
@@ -575,7 +575,7 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
             >
               <span className="w-1 h-4 rounded-xs bg-[#8CE0E6] shrink-0" />
               <p className={mutedText}>
-                <span className={`italic ${highlightText}`}>{item.quote}</span>{' '}
+                <span className={highlightText}>{item.quote}</span>{' '}
                 - {item.team}
               </p>
             </motion.div>
@@ -1692,7 +1692,7 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
       <section id="topic-what-i-learned" className="scroll-mt-16 space-y-6">
         {renderSectionHeader('What I learned')}
         <p className={`text-[14px] ${mutedText} leading-[1.7]`}>
-          <span className="italic text-[#2B7A88] dark:text-[#58B8C7] font-medium">
+          <span className="text-[#2B7A88] dark:text-[#58B8C7] font-medium">
             Great UX isn&apos;t about choosing users over business, or business
             over users. It&apos;s about designing systems where both succeed.
           </span>{' '}
@@ -1889,8 +1889,8 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
               />
             </svg>
 
-            <div className={`mt-1.5 text-[10px] font-medium tracking-wide ${mutedText}`}>
-              Shared Overlap
+            <div className={`mt-1.5 text-[11px] italic font-medium tracking-wide ${mutedText}`}>
+              Shared Overlap — balancing commercial revenue with user trust
             </div>
           </div>
         </motion.div>
@@ -1900,7 +1900,7 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
           <h3 className={`text-[13.5px] font-semibold ${highlightText}`}>
             Reflection:
           </h3>
-          <p className="text-[14px] italic text-[#2B7A88] dark:text-[#58B8C7] leading-[1.7]">
+          <p className="text-[14px] text-[#2B7A88] dark:text-[#58B8C7] leading-[1.7]">
             Looking back, the biggest achievement wasn&apos;t the interface
             itself. It was creating alignment across teams with competing
             priorities.
@@ -1913,17 +1913,6 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
             an experience that supported business growth while reinforcing user
             trust.
           </p>
-        </div>
-
-        {/* Footer 3-Star Divider */}
-        <div className="pt-8 flex items-center gap-4 opacity-40">
-          <div className={`h-px flex-1 ${dividerLineClass}`} />
-          <div className="flex items-center gap-2.5">
-            <Star className="w-3.5 h-3.5 fill-current" />
-            <Star className="w-5 h-5 fill-current" />
-            <Star className="w-3.5 h-3.5 fill-current" />
-          </div>
-          <div className={`h-px flex-1 ${dividerLineClass}`} />
         </div>
       </section>
     </div>

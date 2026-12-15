@@ -507,7 +507,7 @@ export const TourMeAppCaseStudy: React.FC<TourMeAppCaseStudyProps> = ({ theme })
                   </div>
 
                   {/* Quote */}
-                  <blockquote className="p-3.5 rounded-xl bg-amber-500/[0.05] border-l-2 border-amber-500 italic text-[14px] text-amber-400 font-serif">
+                  <blockquote className="p-3.5 rounded-xl bg-amber-500/[0.05] border-l-2 border-amber-500 text-[14px] text-amber-400 font-serif">
                     “{p.quote}”
                   </blockquote>
 
@@ -963,7 +963,7 @@ export const TourMeAppCaseStudy: React.FC<TourMeAppCaseStudyProps> = ({ theme })
             </div>
           </div>
 
-          <p className={`text-[12.5px] ${subtleText} leading-relaxed`}>
+          <p className={`text-[12.5px] italic ${subtleText} leading-relaxed`}>
             Complementing product analytics with moderated usability testing will reveal whether users understand the experience, can complete key booking tasks effortlessly, and feel confident taking action.
           </p>
         </div>

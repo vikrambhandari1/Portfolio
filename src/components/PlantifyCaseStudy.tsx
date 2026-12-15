@@ -391,7 +391,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             </p>
           </div>
 
-          <div className="pt-2 rounded-xl overflow-hidden">
+          <figure className="pt-2 rounded-xl overflow-hidden">
             <img
               src="/assets/plantify/hero-screens.jpg"
               alt="Maybeathome Hero Screens — Today's Task Dashboard, My Task Calendar, and Plant Care Species View"
@@ -399,7 +399,10 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
               decoding="async"
               fetchPriority="high"
             />
-          </div>
+            <figcaption className={`pt-2.5 text-[11.5px] italic text-center ${subtleText}`}>
+              Hero screens — Today&apos;s Task dashboard, My Task Calendar, and plant care guide
+            </figcaption>
+          </figure>
         </motion.div>
 
         {/* Project Metadata Bar */}
@@ -665,7 +668,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             </div>
 
             <div
-              className={`px-3.5 py-2 rounded-lg border ${borderClass} text-[12px] italic font-medium ${highlightText}`}
+              className={`px-3.5 py-2 rounded-lg border ${borderClass} text-[12px] font-medium ${highlightText}`}
             >
               &ldquo;My Calendar is full Green, Green tabs equal meetings not
               plants&rdquo;
@@ -1145,7 +1148,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
         </div>
 
         {/* Lo-Fi Wireframes Grid Image */}
-        <div className={`rounded-xl overflow-hidden p-3 space-y-2.5 ${cardSurface}`}>
+        <figure className={`rounded-xl overflow-hidden p-3 space-y-2.5 ${cardSurface}`}>
           <div className="flex items-center justify-between px-1">
             <span className={`text-[12.5px] font-semibold ${highlightText}`}>
               Lo-Fi Wireframes
@@ -1161,7 +1164,10 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             loading="lazy"
             decoding="async"
           />
-        </div>
+          <figcaption className={`px-1 text-[11.5px] italic text-center ${subtleText}`}>
+            Low-fidelity wireframe flows across onboarding, calendar, diagnosis, and community
+          </figcaption>
+        </figure>
       </section>
 
       {/* =====================================================================
@@ -1298,7 +1304,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
         </div>
 
         {/* High-Resolution Hi-Fi Screens Showcase Part 1 */}
-        <div className={`rounded-xl overflow-hidden p-3 space-y-2.5 ${cardSurface}`}>
+        <figure className={`rounded-xl overflow-hidden p-3 space-y-2.5 ${cardSurface}`}>
           <div className="flex items-center justify-between px-1">
             <span className={`text-[12.5px] font-semibold ${highlightText}`}>
               Onboarding, OTP Verification, Home &amp; My Plants
@@ -1312,10 +1318,13 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             loading="lazy"
             decoding="async"
           />
-        </div>
+          <figcaption className={`px-1 text-[11.5px] italic text-center ${subtleText}`}>
+            High-fidelity screens — login, phone OTP, home dashboard, and My Plants
+          </figcaption>
+        </figure>
 
         {/* High-Resolution Hi-Fi Screens Showcase Part 2 */}
-        <div className={`rounded-xl overflow-hidden p-3 space-y-2.5 ${cardSurface}`}>
+        <figure className={`rounded-xl overflow-hidden p-3 space-y-2.5 ${cardSurface}`}>
           <div className="flex items-center justify-between px-1">
             <span className={`text-[12.5px] font-semibold ${highlightText}`}>
               Community, Task Calendar, Camera Scanner, Diagnose &amp; Ask an Expert
@@ -1329,7 +1338,10 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
             loading="lazy"
             decoding="async"
           />
-        </div>
+          <figcaption className={`px-1 text-[11.5px] italic text-center ${subtleText}`}>
+            High-fidelity screens — community, task calendar, scanner, diagnosis, and expert chat
+          </figcaption>
+        </figure>
       </section>
     </div>
   );

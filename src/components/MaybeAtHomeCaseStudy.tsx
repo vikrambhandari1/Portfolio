@@ -462,7 +462,7 @@ export const MaybeAtHomeCaseStudy: React.FC<MaybeAtHomeCaseStudyProps> = ({ them
                     </div>
                   </div>
 
-                  <blockquote className="p-3.5 rounded-xl bg-emerald-500/[0.05] border-l-2 border-emerald-500 italic text-[14px] text-emerald-400 font-serif">
+                  <blockquote className="p-3.5 rounded-xl bg-emerald-500/[0.05] border-l-2 border-emerald-500 text-[14px] text-emerald-400 font-serif">
                     “{a.quote}”
                   </blockquote>
 
