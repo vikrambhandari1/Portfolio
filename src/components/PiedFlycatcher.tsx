@@ -336,6 +336,9 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
   const foldedWingRef = useRef<SVGGElement | null>(null);
   const nearWingRef = useRef<SVGGElement | null>(null);
   const headRef = useRef<SVGGElement | null>(null);
+  const headSphereRef = useRef<SVGGElement | null>(null);
+  const headProfileSkullRef = useRef<SVGGElement | null>(null);
+  const headFaceRef = useRef<SVGGElement | null>(null);
   const upperBeakRef = useRef<SVGPathElement | null>(null);
   const lowerBeakRef = useRef<SVGPathElement | null>(null);
   const eyeOpenRef = useRef<SVGGElement | null>(null);
@@ -354,37 +357,81 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
 
   const isDark = theme === 'dark';
 
-  // Greyscale Pied Flycatcher palette — tuned for crisp pied markings at compact 32px scale
+  // Consistent 3D sculptural greyscale Pied Flycatcher lighting palette (unified overhead-front key light)
   const palette = isDark
     ? {
-        darkPlumage: '#2D2D33',
-        darkPlumageDeep: '#1E1E22',
-        darkOutline: '#7A7A85',
-        wingTip: '#232328',
-        whitePlumage: '#F0F0EE',
-        whiteShade: '#C8C8CC',
-        whiteOutline: '#A1A1AA',
-        beak: '#D4D4D8',
-        legs: '#A1A1AA',
-        eye: '#09090B',
-        eyeCatchlight: '#FAFAFA',
+        // Dark plumage 3D dome stops (specular slate -> satin charcoal -> deep obsidian)
+        darkHi: '#5A5D68',
+        darkMid: '#30323A',
+        darkDeep: '#17181D',
+        darkFarHi: '#3B3D47',
+        darkFarDeep: '#121317',
+        darkRim: 'rgba(226, 234, 248, 0.36)',
+        darkEdge: 'rgba(138, 146, 162, 0.34)',
+        wingTip: '#121318',
+        // White plumage 3D sphere stops (bright highlight -> warm ivory -> core shadow -> bounce rim)
+        whiteHi: '#FFFFFF',
+        whitePlumage: '#F1F2F4',
+        whiteMid: '#DCDFE5',
+        whiteShade: '#A9B0BC',
+        whiteBounce: '#C8CDD8',
+        whiteEdge: 'rgba(210, 218, 232, 0.28)',
+        // Beak 3D cone stops
+        beakTopHi: '#E8EBF0',
+        beakTopLo: '#8D93A0',
+        beakBotHi: '#7C8290',
+        beakBotLo: '#4A4E58',
+        // Depth-separated tubular legs
+        legsNear: '#C2C7D1',
+        legsFar: '#7E838F',
+        legsHighlight: 'rgba(255, 255, 255, 0.42)',
+        // Glossy 3D bead eye
+        eyeCenter: '#07080A',
+        eyeRim: '#2B303A',
+        eyeCatchlight: '#FFFFFF',
+        eyeBounce: 'rgba(196, 212, 236, 0.45)',
+        // Occlusion & atmosphere
+        aoShadow: 'rgba(6, 8, 12, 0.44)',
         chirpArc: '#D4D4D8',
-        shadow: 'rgba(0, 0, 0, 0.52)',
+        shadowCore: 'rgba(0, 0, 0, 0.62)',
+        shadowMid: 'rgba(0, 0, 0, 0.28)',
       }
     : {
-        darkPlumage: '#202024',
-        darkPlumageDeep: '#121215',
-        darkOutline: '#18181B',
-        wingTip: '#1A1A1E',
-        whitePlumage: '#F8F8F6',
-        whiteShade: '#D8D8D4',
-        whiteOutline: '#3F3F46',
-        beak: '#27272A',
-        legs: '#3F3F46',
-        eye: '#09090B',
+        // Dark plumage 3D dome stops (tuned for crisp sculptural contrast on frosted light paper)
+        darkHi: '#4E525E',
+        darkMid: '#26282F',
+        darkDeep: '#111216',
+        darkFarHi: '#32353E',
+        darkFarDeep: '#0D0E12',
+        darkRim: 'rgba(255, 255, 255, 0.42)',
+        darkEdge: 'rgba(24, 24, 27, 0.28)',
+        wingTip: '#0E0F12',
+        // White plumage 3D sphere stops
+        whiteHi: '#FFFFFF',
+        whitePlumage: '#F7F8FA',
+        whiteMid: '#E2E5EC',
+        whiteShade: '#B4BBC8',
+        whiteBounce: '#D6DCE6',
+        whiteEdge: 'rgba(52, 58, 70, 0.28)',
+        // Beak 3D cone stops
+        beakTopHi: '#5B606E',
+        beakTopLo: '#24272F',
+        beakBotHi: '#353944',
+        beakBotLo: '#16181E',
+        // Depth-separated tubular legs
+        legsNear: '#474B56',
+        legsFar: '#2A2D35',
+        legsHighlight: 'rgba(255, 255, 255, 0.3)',
+        // Glossy 3D bead eye
+        eyeCenter: '#060709',
+        eyeRim: '#2D3340',
         eyeCatchlight: '#FFFFFF',
+        eyeBounce: 'rgba(210, 224, 246, 0.5)',
+        // Occlusion & atmosphere
+        aoShadow: 'rgba(15, 20, 30, 0.34)',
         chirpArc: '#3F3F46',
-        shadow: 'rgba(0, 0, 0, 0.17)',
+        shadowCore: 'rgba(15, 20, 30, 0.26)',
+        shadowMid: 'rgba(15, 20, 30, 0.1)',
       };
 
   useEffect(() => {
@@ -451,6 +498,8 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
 
       // Smoothed articulated channels
       facingScale: 1,
+      headDir: 1 as 1 | -1,
+      headFacingScale: 1,
       wingPhase: 0,
       wingSpread: 0,
       bodyPitch: 0,
@@ -539,7 +588,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       slot.domHidden = false;
       slot.age = 0;
       slot.duration = randRange(0.95, 1.25);
-      slot.startX = state.x + state.facingScale * randRange(0.5, 5.5) + randRange(-3, 3);
+      slot.startX =
+        state.x +
+        state.facingScale * state.headFacingScale * randRange(0.5, 5.0) +
+        randRange(-3, 3);
       slot.startY = state.y - randRange(18.5, 21.5);
       slot.driftX = randRange(-5.5, 5.5);
       slot.riseY = randRange(16, 23);
@@ -569,8 +621,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       // Hover spot gently above & slightly offset horizontally so it inspects before touching down
       const approachDir: 1 | -1 = target.x >= state.x ? 1 : -1;
       state.dir = approachDir;
+      state.headDir = 1;
       if (fromOffscreen) {
         state.facingScale = approachDir;
+        state.headFacingScale = 1;
       }
       state.destX = target.x - approachDir * randRange(3, 7);
       state.destY = target.y - state.hoverHeight;
@@ -637,6 +691,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       if (nextPerch) {
         state.dir = nextPerch.x >= state.x ? 1 : -1;
       }
+      state.headDir = 1;
       state.mode = 'takeoff';
       state.modeTime = 0;
       state.modeDuration = 0.42;
@@ -921,6 +976,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       if (state.mode !== 'perched') {
         state.gazeWeight = lerp(state.gazeWeight, 0, 1 - Math.exp(-8 * dt));
         state.cuddleWeight = lerp(state.cuddleWeight, 0, 1 - Math.exp(-10 * dt));
+        state.headDir = 1;
       }
 
       if (state.mode === 'waiting') {
@@ -1077,13 +1133,10 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           targetWingRuffle = 0.2 * flickWave;
         }
 
-        // Hover cuddling emotion & medium-range smart cursor gaze evaluation
+        // Hover cuddling emotion & head-only medium-range cursor gaze evaluation
         let gazeHeadPitch = 0;
         let gazeHeadOffsetX = 0;
         let gazeHeadOffsetY = 0;
-        let gazeBodyPitch = 0;
-        let gazeBodyBounceY = 0;
-        let gazeTailCounter = 0;
         let gazeEyeX = 0;
         let gazeEyeY = 0;
 
@@ -1137,27 +1190,28 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           );
 
           if (state.gazeWeight > 0.015) {
-            // Calm horizontal turn with ±26px centerline hysteresis & 240ms cooldown
+            const headAnchorX = state.x + state.facingScale * 3.1;
+            const headAnchorY = state.y - 14.2;
+            const ptrDx = state.ptrX - headAnchorX;
+            const ptrDy = state.ptrY - headAnchorY;
+
+            // Rotate ONLY the head horizontally toward the cursor (never flip or rotate the body)
             if (
               state.subAction === 'idle' &&
               inRange &&
               isMovingOrLingering &&
-              now - state.lastTurnAt > 240
+              now - state.lastTurnAt > 200
             ) {
-              const horizOffset = state.ptrX - state.x;
-              if (horizOffset > 26 && state.dir === -1) {
-                state.dir = 1;
+              const localHorizOffset = ptrDx * state.dir;
+              if (localHorizOffset > 20 && state.headDir === -1) {
+                state.headDir = 1;
                 state.lastTurnAt = now;
-              } else if (horizOffset < -26 && state.dir === 1) {
-                state.dir = -1;
+              } else if (localHorizOffset < -20 && state.headDir === 1) {
+                state.headDir = -1;
                 state.lastTurnAt = now;
               }
             }
 
-            const headAnchorX = state.x + state.facingScale * 3.8;
-            const headAnchorY = state.y - 14.2;
-            const ptrDx = state.ptrX - headAnchorX;
-            const ptrDy = state.ptrY - headAnchorY;
             const forwardDist = Math.max(28, Math.abs(ptrDx));
             const rawAngleDeg =
               (Math.atan2(ptrDy, forwardDist) * 180) / Math.PI;
@@ -1178,17 +1232,17 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
               ? Math.sin(state.gazeCuriousPhase) * 3.2
               : 0;
 
-            gazeHeadPitch = clamp(rawAngleDeg * 0.8, -34, 26) + lingerCock;
-            const upFactor = clamp(-gazeHeadPitch / 34, 0, 1);
-            const downFactor = clamp(gazeHeadPitch / 26, 0, 1);
-            const proximityBoost = clamp(1 - ptrDist / MEDIUM_GAZE_RANGE, 0, 1);
+            gazeHeadPitch = clamp(rawAngleDeg * 0.85, -36, 28) + lingerCock;
+            const upFactor = clamp(-gazeHeadPitch / 36, 0, 1);
+            const downFactor = clamp(gazeHeadPitch / 28, 0, 1);
 
-            gazeHeadOffsetX = 0.85 - upFactor * 0.5 + downFactor * 0.65;
-            gazeHeadOffsetY = -upFactor * 1.15 + downFactor * 0.7;
-            gazeBodyPitch = clamp(gazeHeadPitch * 0.22, -6.5, 6.0);
-            gazeBodyBounceY = -upFactor * 0.75 * proximityBoost;
-            gazeTailCounter = -gazeBodyPitch * 0.55;
-            gazeEyeX = clamp((ptrDx * state.dir) / 145, -0.35, 0.55);
+            gazeHeadOffsetX = 0.7 - upFactor * 0.45 + downFactor * 0.55;
+            gazeHeadOffsetY = -upFactor * 1.1 + downFactor * 0.65;
+            gazeEyeX = clamp(
+              (ptrDx * state.dir * state.headDir) / 145,
+              -0.35,
+              0.55
+            );
             gazeEyeY = clamp(ptrDy / 145, -0.55, 0.55);
 
             // Pause auto-departure while actively watching a moving cursor
@@ -1203,27 +1257,28 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           state.gazeWeight = lerp(state.gazeWeight, 0, 1 - Math.exp(-6 * dt));
         }
 
+        // Gently return head to forward-facing when not watching the cursor or during perched actions
+        if (
+          state.subAction !== 'idle' ||
+          (state.gazeWeight < 0.08 && state.cuddleWeight < 0.15)
+        ) {
+          state.headDir = 1;
+        }
+
         if (state.subAction === 'idle') {
           state.idleHeadTimer -= dt;
           if (state.idleHeadTimer <= 0) {
             state.idleHeadTarget = randRange(-9, 10);
             state.idleHeadTimer = randRange(0.85, 1.9);
-            if (
-              state.gazeWeight < 0.15 &&
-              state.cuddleWeight < 0.15 &&
-              Math.random() < 0.26
-            ) {
-              state.dir = state.dir === 1 ? -1 : 1;
-            }
           }
           const w = state.gazeWeight;
           let idlePitch = lerp(state.idleHeadTarget, gazeHeadPitch, w);
           let idleHeadX = lerp(0, gazeHeadOffsetX, w);
           let idleHeadY = lerp(0, gazeHeadOffsetY, w);
-          let idleBodyPitch = lerp(0, gazeBodyPitch, w);
-          let idleBodyY = breath + lerp(0, gazeBodyBounceY, w);
+          let idleBodyPitch = 0;
+          let idleBodyY = breath;
           let idleTail =
-            state.tailFlickProgress >= 1 ? lerp(0, gazeTailCounter, w) : targetTailAngle;
+            state.tailFlickProgress >= 1 ? 0 : targetTailAngle;
 
           // Blend warm, content cuddling body language on hover
           const cw = state.cuddleWeight;
@@ -1405,14 +1460,26 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       const headSmooth = 1 - Math.exp(-14.5 * dt);
       const medSmooth = 1 - Math.exp(-8.5 * dt);
       const turnSmooth = 1 - Math.exp(-13.5 * dt);
+      const headTurnSmooth = 1 - Math.exp(-12.5 * dt);
 
-      // Smooth damped horizontal facing scale (1 ↔ -1) for calm, organic side-turns
+      // Smooth damped body horizontal facing scale (only changes on flight/takeoff, never for cursor gaze)
       if (Math.abs(state.facingScale - state.dir) < 0.004) {
         state.facingScale = state.dir;
       } else {
         state.facingScale = lerp(state.facingScale, state.dir, turnSmooth);
       }
       const turnMidLift = (1 - Math.abs(state.facingScale)) * -1.15;
+
+      // Smooth damped head-only horizontal yaw scale (1 = forward with body, -1 = looking over shoulder)
+      if (Math.abs(state.headFacingScale - state.headDir) < 0.004) {
+        state.headFacingScale = state.headDir;
+      } else {
+        state.headFacingScale = lerp(
+          state.headFacingScale,
+          state.headDir,
+          headTurnSmooth
+        );
+      }
 
       state.wingPhase += dt * wingFreq * Math.PI * 2;
       state.wingSpread = lerp(state.wingSpread, targetWingSpread, fastSmooth);
@@ -1474,7 +1541,7 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       if (shadowRef.current) {
         shadowRef.current.style.opacity = state.shadowOpacity.toFixed(3);
         const shadowScale = 0.72 + state.shadowOpacity * 0.28;
-        shadowRef.current.setAttribute('rx', (9.5 * shadowScale).toFixed(2));
+        shadowRef.current.setAttribute('rx', (10.5 * shadowScale).toFixed(2));
       }
 
       if (legsRef.current) {
@@ -1532,10 +1599,40 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
       }
 
       if (headRef.current) {
+        const hs = state.headFacingScale;
+        const absHs = Math.abs(hs);
+        const effHeadX = state.headOffsetX * hs;
         headRef.current.setAttribute(
           'transform',
-          `translate(${state.headOffsetX.toFixed(2)} ${state.headOffsetY.toFixed(2)}) rotate(${state.headPitch.toFixed(2)} 47 30)`
+          `translate(${effHeadX.toFixed(2)} ${state.headOffsetY.toFixed(2)})`
         );
+
+        // Keep full 3D spherical cranium volume while turning smoothly past front-view
+        const sphereAlpha = clamp(1 - (absHs - 0.14) / 0.74, 0, 1);
+        const profileSkullAlpha = clamp((absHs - 0.16) / 0.54, 0, 1);
+        const faceScaleX = absHs < 0.14 ? (hs >= 0 ? 0.14 : -0.14) : hs;
+
+        if (headSphereRef.current) {
+          headSphereRef.current.style.opacity = sphereAlpha.toFixed(3);
+          const sphereTiltY = state.headPitch * 0.038;
+          headSphereRef.current.setAttribute(
+            'transform',
+            `translate(0 ${sphereTiltY.toFixed(2)})`
+          );
+        }
+
+        const profileTransform = `translate(47.8 30) scale(${hs.toFixed(3)} 1) rotate(${state.headPitch.toFixed(2)}) translate(-47.8 -30)`;
+        if (headProfileSkullRef.current) {
+          headProfileSkullRef.current.style.opacity = profileSkullAlpha.toFixed(3);
+          headProfileSkullRef.current.setAttribute('transform', profileTransform);
+        }
+
+        if (headFaceRef.current) {
+          headFaceRef.current.setAttribute(
+            'transform',
+            `translate(47.8 30) scale(${faceScaleX.toFixed(3)} 1) rotate(${state.headPitch.toFixed(2)}) translate(-47.8 -30)`
+          );
+        }
       }
 
       if (upperBeakRef.current && lowerBeakRef.current) {
@@ -1800,127 +1897,360 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
           xmlns="http://www.w3.org/2000/svg"
           className="overflow-visible"
         >
+          <defs>
+            {/* Soft grounded 3D contact occlusion shadow */}
+            <radialGradient id="pf-contact-shadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={palette.shadowCore} />
+              <stop offset="58%" stopColor={palette.shadowMid} />
+              <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
+            </radialGradient>
+
+            {/* 3D spherical breast & belly shading (overhead-front key light + underside bounce) */}
+            <radialGradient
+              id="pf-breast-3d"
+              cx="58%"
+              cy="34%"
+              r="70%"
+              fx="66%"
+              fy="26%"
+            >
+              <stop offset="0%" stopColor={palette.whiteHi} />
+              <stop offset="46%" stopColor={palette.whitePlumage} />
+              <stop offset="78%" stopColor={palette.whiteMid} />
+              <stop offset="93%" stopColor={palette.whiteShade} />
+              <stop offset="100%" stopColor={palette.whiteBounce} />
+            </radialGradient>
+
+            {/* 3D sculpted cheek dome */}
+            <radialGradient
+              id="pf-cheek-3d"
+              cx="60%"
+              cy="35%"
+              r="72%"
+              fx="68%"
+              fy="28%"
+            >
+              <stop offset="0%" stopColor={palette.whiteHi} />
+              <stop offset="56%" stopColor={palette.whitePlumage} />
+              <stop offset="100%" stopColor={palette.whiteShade} />
+            </radialGradient>
+
+            {/* 3D sculpted dark mantle & upper back */}
+            <linearGradient
+              id="pf-mantle-3d"
+              x1="44"
+              y1="29"
+              x2="31"
+              y2="46"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.darkHi} />
+              <stop offset="42%" stopColor={palette.darkMid} />
+              <stop offset="100%" stopColor={palette.darkDeep} />
+            </linearGradient>
+
+            {/* 3D sculpted crown dome */}
+            <radialGradient
+              id="pf-crown-3d"
+              cx="56%"
+              cy="28%"
+              r="76%"
+              fx="62%"
+              fy="20%"
+            >
+              <stop offset="0%" stopColor={palette.darkHi} />
+              <stop offset="48%" stopColor={palette.darkMid} />
+              <stop offset="100%" stopColor={palette.darkDeep} />
+            </radialGradient>
+
+            {/* 3D folded resting wing volume */}
+            <linearGradient
+              id="pf-folded-wing-3d"
+              x1="42"
+              y1="34"
+              x2="25"
+              y2="49"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.darkHi} />
+              <stop offset="38%" stopColor={palette.darkMid} />
+              <stop offset="100%" stopColor={palette.darkDeep} />
+            </linearGradient>
+
+            {/* 3D near flapping wing (bright leading edge -> deep primary tips) */}
+            <linearGradient
+              id="pf-near-wing-3d"
+              x1="36"
+              y1="14"
+              x2="16"
+              y2="39"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.darkHi} />
+              <stop offset="46%" stopColor={palette.darkMid} />
+              <stop offset="100%" stopColor={palette.darkDeep} />
+            </linearGradient>
+
+            {/* 3D far flapping wing (recessed behind torso in depth shadow) */}
+            <linearGradient
+              id="pf-far-wing-3d"
+              x1="35"
+              y1="16"
+              x2="14"
+              y2="37"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.darkFarHi} />
+              <stop offset="100%" stopColor={palette.darkFarDeep} />
+            </linearGradient>
+
+            {/* 3D tail feather volume (ambient occlusion near base) */}
+            <linearGradient
+              id="pf-tail-3d"
+              x1="33"
+              y1="44"
+              x2="10"
+              y2="56"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.darkDeep} />
+              <stop offset="38%" stopColor={palette.darkMid} />
+              <stop offset="100%" stopColor={palette.darkDeep} />
+            </linearGradient>
+
+            {/* 3D white wing patch volume */}
+            <linearGradient
+              id="pf-wing-patch-3d"
+              x1="41"
+              y1="37"
+              x2="31"
+              y2="44"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.whiteHi} />
+              <stop offset="65%" stopColor={palette.whitePlumage} />
+              <stop offset="100%" stopColor={palette.whiteShade} />
+            </linearGradient>
+
+            {/* 3D beveled upper & lower mandibles */}
+            <linearGradient
+              id="pf-beak-upper"
+              x1="56"
+              y1="26.2"
+              x2="56"
+              y2="28.8"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.beakTopHi} />
+              <stop offset="55%" stopColor={palette.beakTopLo} />
+              <stop offset="100%" stopColor={palette.beakBotLo} />
+            </linearGradient>
+            <linearGradient
+              id="pf-beak-lower"
+              x1="56"
+              y1="28.1"
+              x2="56"
+              y2="29.8"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor={palette.beakBotHi} />
+              <stop offset="100%" stopColor={palette.beakBotLo} />
+            </linearGradient>
+
+            {/* Glossy 3D glass-bead spherical eye */}
+            <radialGradient
+              id="pf-eye-3d"
+              cx="50%"
+              cy="50%"
+              r="54%"
+              fx="36%"
+              fy="34%"
+            >
+              <stop offset="0%" stopColor={palette.eyeCenter} />
+              <stop offset="68%" stopColor={palette.eyeCenter} />
+              <stop offset="100%" stopColor={palette.eyeRim} />
+            </radialGradient>
+          </defs>
+
           <g ref={flipRef}>
-            {/* Subtle contact shadow right along the line, text, or icon */}
+            {/* Soft grounded 3D contact shadow right along the line, text, or icon */}
             <ellipse
               ref={shadowRef}
               cx="40"
               cy="62.4"
-              rx="9.5"
-              ry="1.8"
-              fill={palette.shadow}
+              rx="10.5"
+              ry="2.1"
+              fill="url(#pf-contact-shadow)"
               style={{ opacity: 0 }}
             />
 
-            {/* Slender avian legs & gripping toes resting precisely at y=62 */}
+            {/* Depth-separated tubular avian legs & gripping toes resting precisely at y=62 */}
             <g ref={legsRef}>
+              {/* Far leg (recessed slightly darker in 3D space) */}
               <path
                 d="M 38.4 49.5 L 36.2 56.2 L 38.2 61.6 M 38.2 61.6 L 42.4 62 M 38.2 61.6 L 35.1 62"
-                stroke={palette.legs}
-                strokeWidth="1.7"
+                stroke={palette.legsFar}
+                strokeWidth="1.65"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              {/* Near leg (key-lit foreground with subtle specular shin highlight) */}
               <path
                 d="M 42.8 49.8 L 40.6 56.4 L 42.5 61.8 M 42.5 61.8 L 46.8 62 M 42.5 61.8 L 39.2 62"
-                stroke={palette.legs}
+                stroke={palette.legsNear}
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              <path
+                d="M 42.9 50.4 L 41.0 56.1"
+                stroke={palette.legsHighlight}
+                strokeWidth="0.6"
+                strokeLinecap="round"
+              />
             </g>
 
-            {/* Main articulated torso, wings, tail, and head */}
+            {/* Main articulated 3D torso, wings, tail, and head */}
             <g ref={bodyRootRef}>
-              {/* Far wing */}
+              {/* Far wing (shaded behind body for clear 3D depth separation) */}
               <g ref={farWingRef} style={{ opacity: 0 }}>
                 <path
                   d="M 39 36 C 31 20, 17 13, 8 17 C 13 24, 19 29, 27 34 C 31 36, 36 37, 39 36 Z"
-                  fill={palette.darkPlumageDeep}
-                  stroke={palette.darkOutline}
-                  strokeWidth="1.0"
+                  fill="url(#pf-far-wing-3d)"
+                  stroke={palette.darkEdge}
+                  strokeWidth="0.65"
                   strokeLinejoin="round"
                 />
                 <path
                   d="M 21 23 C 25 26, 29 29, 33 32 L 29 33 C 25 30, 21 27, 18 24.5 Z"
                   fill={palette.whiteShade}
-                  opacity="0.86"
+                  opacity="0.72"
                 />
               </g>
 
-              {/* Slender forked Pied Flycatcher tail with crisp white outer edge */}
+              {/* Slender forked 3D tail with crisp sunlit outer edge */}
               <g ref={tailRef}>
                 <path
                   d="M 31.5 43.2 L 9.5 52.8 L 12.2 55.1 L 15.2 53.6 L 12.8 56.8 L 33.2 46.8 Z"
-                  fill={palette.darkPlumageDeep}
-                  stroke={palette.darkOutline}
-                  strokeWidth="1.0"
+                  fill="url(#pf-tail-3d)"
+                  stroke={palette.darkEdge}
+                  strokeWidth="0.65"
                   strokeLinejoin="round"
                 />
                 <path
                   d="M 32.2 46.2 L 13.6 55.7"
-                  stroke={palette.whitePlumage}
-                  strokeWidth="1.5"
+                  stroke="url(#pf-wing-patch-3d)"
+                  strokeWidth="1.45"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 30.8 43.9 L 11.4 52.5"
+                  stroke={palette.darkRim}
+                  strokeWidth="0.55"
                   strokeLinecap="round"
                 />
               </g>
 
-              {/* Crisp white throat, rounded breast, and pale belly */}
+              {/* Volumetric 3D spherical throat, rounded breast, and pale belly */}
               <path
                 d="M 48.2 31.5 C 53.2 35.8, 53.6 43.4, 48.8 48.6 C 43.8 53.8, 34.4 53.2, 29.8 47.4 C 28.4 45.6, 29.5 41.2, 33.4 37.8 C 38.2 33.6, 43.6 30.8, 48.2 31.5 Z"
-                fill={palette.whitePlumage}
-                stroke={palette.whiteOutline}
-                strokeWidth="1.15"
+                fill="url(#pf-breast-3d)"
+                stroke={palette.whiteEdge}
+                strokeWidth="0.7"
                 strokeLinejoin="round"
               />
+              {/* Soft specular chest highlight crest */}
+              <ellipse
+                cx="47.2"
+                cy="38.2"
+                rx="3.4"
+                ry="5.1"
+                transform="rotate(14 47.2 38.2)"
+                fill={palette.whiteHi}
+                opacity="0.45"
+              />
+              {/* Subtle underside belly shadow & leg-socket ambient occlusion */}
               <path
-                d="M 48.6 47.6 C 43.8 52.4, 35.5 52.2, 31.2 47.2 C 36.2 49.4, 43.2 49.2, 48.6 47.6 Z"
-                fill={palette.whiteShade}
-                opacity="0.8"
+                d="M 48.2 47.9 C 43.5 52.5, 35.5 52.3, 31.2 47.4 C 36.0 50.0, 43.2 49.8, 48.2 47.9 Z"
+                fill={palette.aoShadow}
+                opacity="0.5"
+              />
+              {/* Subtle neck cast shadow from head onto upper breast */}
+              <path
+                d="M 43.8 32.2 C 46.2 34.1, 49.6 34.2, 51.3 32.8 C 49.5 35.4, 45.6 35.4, 43.2 33.4 Z"
+                fill={palette.aoShadow}
+                opacity="0.34"
               />
 
-              {/* Dark charcoal Pied Flycatcher mantle & upper back */}
+              {/* Sculpted 3D charcoal mantle & upper back */}
               <path
                 d="M 45.8 30.2 C 40.2 30.4, 33.2 34.6, 28.8 42.6 C 28.4 43.4, 29.4 45.6, 31.5 45.2 C 37.4 43.8, 43.2 39.2, 47.4 33.2 Z"
-                fill={palette.darkPlumage}
-                stroke={palette.darkOutline}
-                strokeWidth="1.05"
+                fill="url(#pf-mantle-3d)"
+                stroke={palette.darkEdge}
+                strokeWidth="0.65"
                 strokeLinejoin="round"
               />
+              {/* Dorsal specular rim highlight catching top key light */}
+              <path
+                d="M 44.6 30.9 C 39.8 31.5, 34.6 34.8, 30.8 40.4"
+                stroke={palette.darkRim}
+                strokeWidth="0.75"
+                strokeLinecap="round"
+              />
 
-              {/* Folded resting wing with crisp white Pied Flycatcher wing patch */}
+              {/* Folded resting 3D wing with soft cast shadow onto torso & sculpted white patch */}
               <g ref={foldedWingRef}>
+                {/* Soft 3D drop occlusion cast beneath folded wing onto the breast */}
+                <path
+                  d="M 43.6 36.2 C 37.8 39.4, 31.6 44.4, 24.8 49.0 C 29.2 49.4, 35.2 47.8, 40.4 44.6 C 44.2 42.2, 46.0 39.2, 43.6 36.2 Z"
+                  fill={palette.aoShadow}
+                  opacity="0.45"
+                />
                 <path
                   d="M 43.2 34.6 C 36.4 35.6, 28.8 41.2, 23.6 48.2 C 26.8 48.8, 32.8 47.6, 38.8 44.4 C 43.6 41.8, 46.2 38.2, 43.2 34.6 Z"
-                  fill={palette.darkPlumageDeep}
-                  stroke={palette.darkOutline}
-                  strokeWidth="1.05"
+                  fill="url(#pf-folded-wing-3d)"
+                  stroke={palette.darkEdge}
+                  strokeWidth="0.65"
                   strokeLinejoin="round"
+                />
+                {/* Sculpted upper wing shoulder highlight */}
+                <path
+                  d="M 42.2 35.4 C 37.2 36.6, 32.2 39.8, 28.2 43.8"
+                  stroke={palette.darkRim}
+                  strokeWidth="0.7"
+                  strokeLinecap="round"
                 />
                 <path
                   d="M 40.6 37.2 C 37.2 38.6, 33.8 40.8, 31.4 43.2 C 33.8 43.8, 37.8 42.4, 41.2 39.8 C 42.1 39.1, 41.8 37.4, 40.6 37.2 Z"
-                  fill={palette.whitePlumage}
+                  fill="url(#pf-wing-patch-3d)"
                 />
                 <path
                   d="M 31.2 44.6 L 26.2 47.1"
-                  stroke={palette.whiteShade}
-                  strokeWidth="1.15"
+                  stroke={palette.whiteMid}
+                  strokeWidth="1.05"
                   strokeLinecap="round"
                 />
               </g>
 
-              {/* Articulated near wing (flight, helicopter hover, landing & hop) */}
+              {/* Articulated 3D near wing (flight, helicopter hover, landing & hop) */}
               <g ref={nearWingRef} style={{ opacity: 0 }}>
                 <path
                   d="M 41.5 36.5 C 33.5 21, 20 11, 8.5 14.5 C 12.2 21.5, 16.5 27.5, 22.8 33.5 C 28.5 38.6, 36.2 40.2, 41.5 36.5 Z"
-                  fill={palette.darkPlumage}
-                  stroke={palette.darkOutline}
-                  strokeWidth="1.1"
+                  fill="url(#pf-near-wing-3d)"
+                  stroke={palette.darkEdge}
+                  strokeWidth="0.7"
                   strokeLinejoin="round"
+                />
+                {/* Sunlit leading-edge wing highlight */}
+                <path
+                  d="M 39.6 34.0 C 32.2 21.2, 20.6 12.6, 10.6 15.0"
+                  stroke={palette.darkRim}
+                  strokeWidth="0.85"
+                  strokeLinecap="round"
                 />
                 <path
                   d="M 33.2 31.8 C 28.2 28.5, 23.4 24.4, 19.8 20.6 C 18.2 22.8, 19.6 26.4, 23.8 30.2 C 27.4 33.4, 31.2 34.2, 33.2 31.8 Z"
-                  fill={palette.whitePlumage}
+                  fill="url(#pf-wing-patch-3d)"
                 />
                 <path
                   d="M 15.8 18.2 L 10.6 16.8 M 17.6 22.2 L 12.4 20.9"
@@ -1930,81 +2260,136 @@ export const PiedFlycatcher: React.FC<PiedFlycatcherProps> = React.memo(({
                 />
               </g>
 
-              {/* Articulated Pied Flycatcher head */}
+              {/* Articulated 3D Pied Flycatcher head (rotates independently of stationary body) */}
               <g ref={headRef}>
-                <path
-                  d="M 44.5 28.5 C 45.2 32.8, 49.4 34.4, 52.8 31.8 C 54.4 30.5, 55.2 28.6, 54.6 27.2 L 46.8 26.8 Z"
-                  fill={palette.whitePlumage}
-                  stroke={palette.whiteOutline}
-                  strokeWidth="0.95"
-                />
-                <path
-                  d="M 42.6 31.6 C 41.2 27.2, 43.2 22.2, 48.2 21.4 C 52.4 20.8, 55.4 23.8, 55.4 27.4 C 53.2 28.8, 49.6 29.4, 46.8 30.2 C 45.2 30.8, 43.8 31.4, 42.6 31.6 Z"
-                  fill={palette.darkPlumage}
-                  stroke={palette.darkOutline}
-                  strokeWidth="1.05"
-                  strokeLinejoin="round"
-                />
-                {/* Crisp white forehead blaze */}
-                <ellipse
-                  cx="53.6"
-                  cy="25.2"
-                  rx="1.75"
-                  ry="1.25"
-                  transform="rotate(-18 53.6 25.2)"
-                  fill={palette.whitePlumage}
-                />
-
-                {/* Split upper/lower mandibles */}
-                <path
-                  ref={upperBeakRef}
-                  d="M 54.6 26.5 L 62.0 27.9 L 54.5 28.6 Z"
-                  fill={palette.beak}
-                  stroke={palette.darkOutline}
-                  strokeWidth="0.75"
-                  strokeLinejoin="round"
-                />
-                <path
-                  ref={lowerBeakRef}
-                  d="M 54.4 28.2 L 60.6 28.8 L 54.1 29.6 Z"
-                  fill={palette.beak}
-                  stroke={palette.darkOutline}
-                  strokeWidth="0.7"
-                  strokeLinejoin="round"
-                />
-
-                {/* Expressive eye */}
-                <g ref={eyeOpenRef}>
-                  <circle cx="50.5" cy="26.1" r="1.75" fill={palette.eye} />
-                  <circle
-                    ref={eyeCatchlightRef}
-                    cx="51.1"
-                    cy="25.5"
-                    r="0.6"
-                    fill={palette.eyeCatchlight}
+                {/* 3D spherical cranium core maintaining round volume during mid-turn front-view */}
+                <g ref={headSphereRef} style={{ opacity: 0 }}>
+                  <ellipse
+                    cx="48.0"
+                    cy="28.3"
+                    rx="5.7"
+                    ry="4.9"
+                    fill="url(#pf-cheek-3d)"
+                    stroke={palette.whiteEdge}
+                    strokeWidth="0.6"
+                  />
+                  <path
+                    d="M 42.0 28.6 C 41.6 24.4, 44.0 21.3, 48.0 21.3 C 52.0 21.3, 54.4 24.4, 54.0 28.6 C 52.2 29.4, 50.2 29.2, 48.0 29.0 C 45.8 29.2, 43.8 29.4, 42.0 28.6 Z"
+                    fill="url(#pf-crown-3d)"
+                    stroke={palette.darkEdge}
+                    strokeWidth="0.65"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M 44.6 23.2 C 46.2 21.7, 49.8 21.7, 51.4 23.2"
+                    stroke={palette.darkRim}
+                    strokeWidth="0.8"
+                    strokeLinecap="round"
                   />
                 </g>
-                <line
-                  ref={eyeBlinkRef}
-                  x1="49.0"
-                  y1="26.1"
-                  x2="52.0"
-                  y2="26.1"
-                  stroke={palette.whiteShade}
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  style={{ opacity: 0 }}
-                />
-                {/* Warm happy closed-smile eye when being cuddled on hover */}
-                <path
-                  ref={eyeHappyRef}
-                  d="M 48.7 26.5 Q 50.5 24.2 52.3 26.5"
-                  fill="none"
-                  stroke={palette.whitePlumage}
-                  strokeWidth="1.35"
-                  strokeLinecap="round"
-                  style={{ opacity: 0 }}
-                />
+
+                {/* Sculpted profile cheek & crown dome */}
+                <g ref={headProfileSkullRef}>
+                  {/* Rounded 3D white cheek */}
+                  <path
+                    d="M 44.5 28.5 C 45.2 32.8, 49.4 34.4, 52.8 31.8 C 54.4 30.5, 55.2 28.6, 54.6 27.2 L 46.8 26.8 Z"
+                    fill="url(#pf-cheek-3d)"
+                    stroke={palette.whiteEdge}
+                    strokeWidth="0.6"
+                  />
+                  {/* Sculpted 3D charcoal crown dome */}
+                  <path
+                    d="M 42.6 31.6 C 41.2 27.2, 43.2 22.2, 48.2 21.4 C 52.4 20.8, 55.4 23.8, 55.4 27.4 C 53.2 28.8, 49.6 29.4, 46.8 30.2 C 45.2 30.8, 43.8 31.4, 42.6 31.6 Z"
+                    fill="url(#pf-crown-3d)"
+                    stroke={palette.darkEdge}
+                    strokeWidth="0.65"
+                    strokeLinejoin="round"
+                  />
+                  {/* Top-front crown rim light */}
+                  <path
+                    d="M 44.4 24.4 C 46.2 22.0, 50.2 21.4, 53.0 22.9"
+                    stroke={palette.darkRim}
+                    strokeWidth="0.8"
+                    strokeLinecap="round"
+                  />
+                </g>
+
+                {/* Rotating 3D face features (forehead blaze, beveled beak & glossy spherical eye) */}
+                <g ref={headFaceRef}>
+                  {/* Convex 3D white forehead blaze */}
+                  <ellipse
+                    cx="53.6"
+                    cy="25.2"
+                    rx="1.75"
+                    ry="1.25"
+                    transform="rotate(-18 53.6 25.2)"
+                    fill="url(#pf-cheek-3d)"
+                  />
+
+                  {/* 3D beveled upper & lower mandibles */}
+                  <path
+                    ref={upperBeakRef}
+                    d="M 54.6 26.5 L 62.0 27.9 L 54.5 28.6 Z"
+                    fill="url(#pf-beak-upper)"
+                    stroke={palette.darkEdge}
+                    strokeWidth="0.5"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    ref={lowerBeakRef}
+                    d="M 54.4 28.2 L 60.6 28.8 L 54.1 29.6 Z"
+                    fill="url(#pf-beak-lower)"
+                    stroke={palette.darkEdge}
+                    strokeWidth="0.5"
+                    strokeLinejoin="round"
+                  />
+
+                  {/* Glossy 3D spherical glass-bead eye */}
+                  <g ref={eyeOpenRef}>
+                    <circle
+                      cx="50.5"
+                      cy="26.1"
+                      r="2.05"
+                      fill={palette.aoShadow}
+                      opacity="0.55"
+                    />
+                    <circle cx="50.5" cy="26.1" r="1.78" fill="url(#pf-eye-3d)" />
+                    <circle
+                      ref={eyeCatchlightRef}
+                      cx="51.1"
+                      cy="25.5"
+                      r="0.62"
+                      fill={palette.eyeCatchlight}
+                    />
+                    <circle
+                      cx="49.75"
+                      cy="26.85"
+                      r="0.32"
+                      fill={palette.eyeBounce}
+                    />
+                  </g>
+                  <line
+                    ref={eyeBlinkRef}
+                    x1="49.0"
+                    y1="26.1"
+                    x2="52.0"
+                    y2="26.1"
+                    stroke={palette.whiteMid}
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                    style={{ opacity: 0 }}
+                  />
+                  {/* Warm happy closed-smile eye when being cuddled on hover */}
+                  <path
+                    ref={eyeHappyRef}
+                    d="M 48.7 26.5 Q 50.5 24.2 52.3 26.5"
+                    fill="none"
+                    stroke={palette.whiteHi}
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                    style={{ opacity: 0 }}
+                  />
+                </g>
               </g>
             </g>
           </g>

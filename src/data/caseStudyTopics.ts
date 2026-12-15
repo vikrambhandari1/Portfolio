@@ -68,3 +68,16 @@ export const TOUR_ME_APP_TOPICS: CaseStudyTopicItem[] = [
   { id: 'measuring-quality', title: 'Measuring Experience Quality' },
   { id: 'reflection', title: 'Reflection' },
 ];
+
+export const EUCLID_VISIONARY_OPTICS_TOPICS: CaseStudyTopicItem[] = [
+  { id: 'overview', title: 'Overview' },
+  { id: 'context', title: 'Context' },
+  { id: 'problem', title: 'Problem' },
+  { id: 'goals', title: 'Goals' },
+  { id: 'process', title: 'Process' },
+  { id: 'solution', title: 'Solution' },
+  { id: 'system', title: 'System' },
+  { id: 'impact', title: 'Impact' },
+  { id: 'learnings', title: 'Learnings' },
+];
+

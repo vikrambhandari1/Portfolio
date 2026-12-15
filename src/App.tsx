@@ -37,6 +37,7 @@ import {
   MAYBE_AT_HOME_TOPICS,
   PLANTIFY_TOPICS,
   TOUR_ME_APP_TOPICS,
+  EUCLID_VISIONARY_OPTICS_TOPICS,
 } from './data/caseStudyTopics.ts';
 import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
 import { PiedFlycatcher } from './components/PiedFlycatcher.tsx';
@@ -50,6 +51,8 @@ const loadKeptHealth = () => import('./components/KeptHealthCaseStudy.tsx');
 const loadPlantify = () => import('./components/PlantifyCaseStudy.tsx');
 const loadTourMeApp = () => import('./components/TourMeAppCaseStudy.tsx');
 const loadMaybeAtHome = () => import('./components/MaybeAtHomeCaseStudy.tsx');
+const loadEuclidVisionaryOptics = () =>
+  import('./components/EuclidVisionaryOpticsCaseStudy.tsx');
 const loadLenis = () => import('lenis');
 
 const BottomScrollIsland = lazy(() =>
@@ -70,6 +73,11 @@ const TourMeAppCaseStudy = lazy(() =>
 const MaybeAtHomeCaseStudy = lazy(() =>
   loadMaybeAtHome().then((m) => ({ default: m.MaybeAtHomeCaseStudy }))
 );
+const EuclidVisionaryOpticsCaseStudy = lazy(() =>
+  loadEuclidVisionaryOptics().then((m) => ({
+    default: m.EuclidVisionaryOpticsCaseStudy,
+  }))
+);
 
 const PROJECT_CHUNK_LOADERS: Record<string, () => Promise<unknown>> = {
   'security-place': loadSecurityPlace,
@@ -77,6 +85,7 @@ const PROJECT_CHUNK_LOADERS: Record<string, () => Promise<unknown>> = {
   maybeathome: loadMaybeAtHome,
   plantify: loadPlantify,
   'tour-me-app': loadTourMeApp,
+  'euclid-visionary-optics': loadEuclidVisionaryOptics,
 };
 
 const preloadedIds = new Set<string>();
@@ -229,6 +238,13 @@ function getSectionsForProject(project: Project): CaseStudySection[] {
   }
   if (project.id === 'tour-me-app') {
     return TOUR_ME_APP_TOPICS.map((t) => ({
+      id: t.id,
+      title: t.title,
+      content: '',
+    }));
+  }
+  if (project.id === 'euclid-visionary-optics') {
+    return EUCLID_VISIONARY_OPTICS_TOPICS.map((t) => ({
       id: t.id,
       title: t.title,
       content: '',
@@ -1149,11 +1165,12 @@ export default function App() {
               </div>
             </aside>
 
-            {/* CENTER CASE STUDY BODY COLUMN (Rolls down to clicked topic with Lenis inertial smooth scroll) */}
-            <div
-              data-selectable-content="true"
-              className="w-full max-w-[560px] mx-auto px-6 pt-16 xl:pt-[72px] pb-36 space-y-16 select-text"
-            >
+            {/* CENTER CASE STUDY BODY COLUMN (Exact 550px content width with Lenis inertial smooth scroll) */}
+            <div className="w-full px-6 pt-16 xl:pt-[72px] pb-36 overflow-x-clip">
+              <div
+                data-selectable-content="true"
+                className="w-full max-w-[550px] mx-auto space-y-16 select-text"
+              >
               <Suspense
                 fallback={
                   <div className="space-y-6 animate-pulse" aria-busy="true">
@@ -1180,6 +1197,8 @@ export default function App() {
                   <PlantifyCaseStudy theme={theme} />
                 ) : activeProject.id === 'tour-me-app' ? (
                   <TourMeAppCaseStudy theme={theme} />
+                ) : activeProject.id === 'euclid-visionary-optics' ? (
+                  <EuclidVisionaryOpticsCaseStudy theme={theme} />
                 ) : (
                 projectSections.map((section) => (
                   <motion.section
@@ -1229,23 +1248,22 @@ export default function App() {
                 ))
               )}
               </Suspense>
+              </div>
             </div>
           </motion.div>
         ) : (
           /* ===============================================================
              MAIN SINGLE-SCREEN BENJI.ORG VIEW (ZERO SCROLL ON DESKTOP)
           =============================================================== */
-          <main
-            data-selectable-content="true"
-            className="relative z-10 w-full max-w-[560px] mx-auto px-6 select-text"
-          >
+          <main className="relative z-10 w-full px-6">
             <motion.div
+              data-selectable-content="true"
               key="home-view"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-8"
+              className="w-full max-w-[550px] mx-auto space-y-8 select-text"
             >
               {/* 1. Name & Role Header */}
               <header className="flex items-center justify-between">

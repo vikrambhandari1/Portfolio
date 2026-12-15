@@ -880,71 +880,194 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
           how all the pages will be structured.
         </p>
 
-        {/* Interactive Site Map Hierarchy Tree (Fits cleanly with zero scrollbars) */}
+        {/* Interactive Site Map Hierarchy Tree (Exact per-column rounded orthogonal joints) */}
         <div className={`p-4 sm:p-5 rounded-xl overflow-hidden ${cardSurface}`}>
-          <div className="w-full flex flex-col items-center">
-            {/* Root Node */}
-            <div
-              className={`px-4 py-2 rounded text-center text-[11px] font-semibold shadow-2xs ${nodeBeige}`}
-            >
-              <div>Home Page</div>
-              <div className="text-[9.5px] font-normal opacity-75">
-                (Security Place Site Map)
-              </div>
-            </div>
+          {(() => {
+            const hoveredIdx = SITEMAP_COLUMNS.findIndex(
+              (c) => c.id === hoveredSitemapCol
+            );
+            const hasHover = hoveredIdx !== -1;
+            const neutralLineBg = isDark
+              ? 'bg-[#A39E93]/45'
+              : 'bg-[#A39E93]/65';
+            const neutralLineBorder = isDark
+              ? 'border-[#A39E93]/45'
+              : 'border-[#A39E93]/65';
+            const activeLineBg = 'bg-[#2B7A88]';
+            const activeLineBorder = 'border-[#2B7A88]';
 
-            {/* Vertical Stem from Root */}
-            <div className="w-px h-4 bg-[#A39E93]/60" />
-
-            {/* Horizontal Branch Bar */}
-            <div className="w-[80%] h-px bg-[#A39E93]/60" />
-
-            {/* 4 Main Columns */}
-            <div className="w-full grid grid-cols-4 gap-2">
-              {SITEMAP_COLUMNS.map((col) => {
-                const isColHovered = hoveredSitemapCol === col.id;
-                return (
-                  <div
-                    key={col.id}
-                    onMouseEnter={() => setHoveredSitemapCol(col.id)}
-                    onMouseLeave={() => setHoveredSitemapCol(null)}
-                    className="flex flex-col items-center min-w-0"
-                  >
-                    {/* Vertical Stem to Category */}
-                    <div className="w-px h-4 bg-[#A39E93]/60" />
-
-                    {/* Category Box */}
-                    <div
-                      className={`w-full px-1.5 py-1.5 rounded text-center text-[9.5px] font-semibold leading-tight transition-colors ${
-                        isColHovered
-                          ? 'bg-[#2B7A88] text-white'
-                          : nodeBeige
-                      }`}
-                    >
-                      {col.title}
-                    </div>
-
-                    {/* Child Pages Tree */}
-                    {col.children.length > 0 && (
-                      <div className="w-full pl-2 pt-2 space-y-1.5 relative">
-                        <div className="absolute left-2 top-0 bottom-3 w-px bg-[#A39E93]/50" />
-                        {col.children.map((child) => (
-                          <div key={child} className="flex items-center min-w-0">
-                            <div className="w-2 h-px bg-[#A39E93]/50 shrink-0" />
-                            <div
-                              className={`flex-1 min-w-0 px-1.5 py-1 rounded text-[8.5px] leading-tight text-center transition-colors ${nodeBeige}`}
-                            >
-                              {child}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+            return (
+              <div className="w-full flex flex-col items-center">
+                {/* Root Node */}
+                <div
+                  className={`px-4 py-2 rounded text-center text-[11px] font-semibold shadow-2xs transition-colors duration-200 ${
+                    hasHover
+                      ? isDark
+                        ? 'bg-[#2B7A88]/20 text-[#EDEDED] border border-[#2B7A88]/65'
+                        : 'bg-[#2B7A88]/10 text-[#1F242B] border border-[#2B7A88]/55'
+                      : nodeBeige
+                  }`}
+                >
+                  <div>Home Page</div>
+                  <div className="text-[9.5px] font-normal opacity-75">
+                    (Security Place Site Map)
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                </div>
+
+                {/* Centered Vertical Stem from Root (meets trunk flush between Col 2 & Col 3) */}
+                <div
+                  className={`w-px h-4 transition-colors duration-200 ${
+                    hasHover ? activeLineBg : neutralLineBg
+                  }`}
+                />
+
+                {/* 4 Main Columns — zero grid gap + symmetric px-1 so column centers stay locked at 50% */}
+                <div className="w-full grid grid-cols-4">
+                  {SITEMAP_COLUMNS.map((col, colIdx) => {
+                    const isColHovered = hoveredIdx === colIdx;
+                    const isFirst = colIdx === 0;
+                    const isLast = colIdx === SITEMAP_COLUMNS.length - 1;
+
+                    // Exact directional highlight along the trunk from central root (between col 1 & 2)
+                    const col1LeftActive = colIdx === 1 && hoveredIdx === 0;
+                    const col1RightActive =
+                      colIdx === 1 && (hoveredIdx === 0 || hoveredIdx === 1);
+                    const col2LeftActive =
+                      colIdx === 2 && (hoveredIdx === 2 || hoveredIdx === 3);
+                    const col2RightActive = colIdx === 2 && hoveredIdx === 3;
+
+                    return (
+                      <div
+                        key={col.id}
+                        onMouseEnter={() => setHoveredSitemapCol(col.id)}
+                        onMouseLeave={() => setHoveredSitemapCol(null)}
+                        className="flex flex-col items-center min-w-0"
+                      >
+                        {/* Top Branch Connector Rail (Zero Overhang, Rounded Outer Elbows) */}
+                        <div className="relative w-full h-5">
+                          {isFirst ? (
+                            <span
+                              className={`pointer-events-none absolute top-0 bottom-0 left-1/2 right-0 border-t border-l rounded-tl-lg transition-colors duration-200 ${
+                                isColHovered
+                                  ? `${activeLineBorder} z-10`
+                                  : neutralLineBorder
+                              }`}
+                            />
+                          ) : isLast ? (
+                            <span
+                              className={`pointer-events-none absolute top-0 bottom-0 left-0 right-1/2 border-t border-r rounded-tr-lg transition-colors duration-200 ${
+                                isColHovered
+                                  ? `${activeLineBorder} z-10`
+                                  : neutralLineBorder
+                              }`}
+                            />
+                          ) : (
+                            <>
+                              {/* Left half of horizontal trunk across interior column */}
+                              <span
+                                className={`pointer-events-none absolute top-0 left-0 right-1/2 h-px transition-colors duration-200 ${
+                                  col1LeftActive || col2LeftActive
+                                    ? `${activeLineBg} z-10`
+                                    : neutralLineBg
+                                }`}
+                              />
+                              {/* Right half of horizontal trunk across interior column */}
+                              <span
+                                className={`pointer-events-none absolute top-0 left-1/2 right-0 h-px transition-colors duration-200 ${
+                                  col1RightActive || col2RightActive
+                                    ? `${activeLineBg} z-10`
+                                    : neutralLineBg
+                                }`}
+                              />
+                              {/* Centered downward stem from trunk into interior category */}
+                              <span
+                                className={`pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px transition-colors duration-200 ${
+                                  isColHovered
+                                    ? `${activeLineBg} z-10`
+                                    : neutralLineBg
+                                }`}
+                              />
+                            </>
+                          )}
+                        </div>
+
+                        {/* Category & Child Pages Column Content */}
+                        <div className="w-full px-1 flex flex-col items-center min-w-0">
+                          {/* Category Box */}
+                          <div
+                            className={`w-full px-1.5 py-1.5 rounded text-center text-[9.5px] font-semibold leading-tight transition-colors duration-200 ${
+                              isColHovered
+                                ? 'bg-[#2B7A88] border border-[#2B7A88] text-white shadow-xs'
+                                : nodeBeige
+                            }`}
+                          >
+                            {col.title}
+                          </div>
+
+                          {/* Child Pages Tree (Flush Rounded L-Elbows terminating at exact 50% of last card) */}
+                          {col.children.length > 0 && (
+                            <div className="w-full flex flex-col">
+                              {col.children.map((child, childIdx) => {
+                                const isLastChild =
+                                  childIdx === col.children.length - 1;
+                                const railBg = isColHovered
+                                  ? activeLineBg
+                                  : neutralLineBg;
+                                const railBorder = isColHovered
+                                  ? activeLineBorder
+                                  : neutralLineBorder;
+
+                                return (
+                                  <div
+                                    key={child}
+                                    className="w-full flex flex-col min-w-0"
+                                  >
+                                    {/* Inter-row vertical bridge flush with category / previous row */}
+                                    <div
+                                      className={`relative w-full ${
+                                        childIdx === 0 ? 'h-2' : 'h-1.5'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`pointer-events-none absolute left-2 top-0 bottom-0 w-px transition-colors duration-200 ${railBg}`}
+                                      />
+                                    </div>
+
+                                    {/* Child row with exact rounded L-elbow to vertical midpoint */}
+                                    <div className="relative flex items-stretch pl-4 min-w-0">
+                                      {!isLastChild && (
+                                        <span
+                                          className={`pointer-events-none absolute left-2 top-0 bottom-0 w-px transition-colors duration-200 ${railBg}`}
+                                        />
+                                      )}
+                                      <span
+                                        className={`pointer-events-none absolute left-2 top-0 h-1/2 w-2 border-l border-b rounded-bl-md transition-colors duration-200 ${railBorder}`}
+                                      />
+                                      <div
+                                        className={`flex-1 min-w-0 px-1.5 py-1 rounded text-[8.5px] leading-tight text-center transition-colors duration-200 ${
+                                          isColHovered
+                                            ? isDark
+                                              ? 'bg-[#2B7A88]/20 text-[#EDEDED] border border-[#2B7A88]/55'
+                                              : 'bg-[#2B7A88]/12 text-[#1F242B] border border-[#2B7A88]/45'
+                                            : nodeBeige
+                                        }`}
+                                      >
+                                        {child}
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -1579,63 +1702,194 @@ export const SecurityPlaceCaseStudy: React.FC<SecurityPlaceCaseStudyProps> = ({
           product process.
         </p>
 
-        {/* Animated Venn Diagram: Revenue + Trust = Shared Overlap */}
+        {/* Animated Venn Diagram: Revenue + Trust = Centered Convex Lens Overlap */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
-          className={`py-8 px-4 rounded-xl flex flex-col items-center justify-center overflow-hidden ${cardSurface}`}
+          className={`py-7 px-4 rounded-xl flex flex-col items-center justify-center overflow-hidden ${cardSurface}`}
         >
-          <div className="relative w-[290px] h-[180px] flex items-center justify-center">
-            {/* Outer Dashed Orbit */}
+          <div className="w-full max-w-[320px] flex flex-col items-center">
             <svg
-              className="absolute w-[170px] h-[170px] text-[#A39E93]/50"
-              viewBox="0 0 170 170"
+              className="w-full h-auto overflow-visible"
+              viewBox="0 0 320 184"
               fill="none"
+              role="img"
+              aria-label="Venn diagram showing Revenue and Trust intersecting in a centered convex lens representing Shared Overlap"
             >
+              <defs>
+                {/* Smooth optical biconvex lens shading */}
+                <linearGradient
+                  id="sp-venn-lens-fill"
+                  x1="138"
+                  y1="44"
+                  x2="182"
+                  y2="140"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#3593A3" />
+                  <stop offset="52%" stopColor="#2B7A88" />
+                  <stop offset="100%" stopColor="#1F5F6B" />
+                </linearGradient>
+
+                <filter
+                  id="sp-venn-lens-glow"
+                  x="120"
+                  y="28"
+                  width="80"
+                  height="128"
+                  filterUnits="userSpaceOnUse"
+                  colorInterpolationFilters="sRGB"
+                >
+                  <feDropShadow
+                    dx="0"
+                    dy="3"
+                    stdDeviation="5"
+                    floodColor="#2B7A88"
+                    floodOpacity={isDark ? '0.38' : '0.24'}
+                  />
+                </filter>
+              </defs>
+
+              {/* Outer Dashed Orbit — centered at exact diagram midpoint (160, 92) */}
               <circle
-                cx="85"
-                cy="85"
-                r="83"
-                stroke="currentColor"
+                cx="160"
+                cy="92"
+                r="82"
+                stroke="#A39E93"
+                strokeOpacity={isDark ? '0.35' : '0.5'}
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
+
+              {/* Left Circle: Revenue — center (116, 92), radius 66 */}
+              <motion.g
+                initial={{ x: -12, opacity: 0.85 }}
+                whileInView={{ x: 0, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <circle
+                  cx="116"
+                  cy="92"
+                  r="66"
+                  fill={isDark ? '#262522' : '#E5E2D9'}
+                  stroke={
+                    isDark
+                      ? 'rgba(255, 255, 255, 0.11)'
+                      : 'rgba(0, 0, 0, 0.09)'
+                  }
+                  strokeWidth="1"
+                />
+                <text
+                  x="94"
+                  y="92"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill={isDark ? '#E5E2DC' : '#2E343E'}
+                  fontSize="11.5"
+                  fontWeight="500"
+                >
+                  Revenue
+                </text>
+              </motion.g>
+
+              {/* Right Circle: Trust — center (204, 92), radius 66 */}
+              <motion.g
+                initial={{ x: 12, opacity: 0.85 }}
+                whileInView={{ x: 0, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <circle
+                  cx="204"
+                  cy="92"
+                  r="66"
+                  fill={isDark ? '#262522' : '#E5E2D9'}
+                  stroke={
+                    isDark
+                      ? 'rgba(255, 255, 255, 0.11)'
+                      : 'rgba(0, 0, 0, 0.09)'
+                  }
+                  strokeWidth="1"
+                />
+                <text
+                  x="226"
+                  y="92"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill={isDark ? '#E5E2DC' : '#2E343E'}
+                  fontSize="11.5"
+                  fontWeight="500"
+                >
+                  Trust
+                </text>
+              </motion.g>
+
+              {/* Exact Mathematical Biconvex Lens Intersection at (160, 92) */}
+              <motion.g
+                initial={{ scale: 0.82, opacity: 0 }}
+                whileInView={{ scale: 1, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{
+                  delay: 0.18,
+                  duration: 0.45,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                style={{ transformOrigin: '160px 92px' }}
+                filter="url(#sp-venn-lens-glow)"
+              >
+                {/* True dual-arc convex lens formed by intersecting r=66 circles at x=116 & x=204 */}
+                <path
+                  d="M 160 42.81 A 66 66 0 0 1 160 141.19 A 66 66 0 0 1 160 42.81 Z"
+                  fill="url(#sp-venn-lens-fill)"
+                  stroke={
+                    isDark
+                      ? 'rgba(140, 224, 230, 0.38)'
+                      : 'rgba(255, 255, 255, 0.45)'
+                  }
+                  strokeWidth="1.2"
+                  strokeLinejoin="round"
+                />
+                {/* Subtle optical inner highlight curve concentric with the left convex face */}
+                <path
+                  d="M 156.3 54 A 61 61 0 0 0 156.3 130"
+                  stroke="rgba(255, 255, 255, 0.28)"
+                  strokeWidth="1"
+                  strokeLinecap="round"
+                />
+              </motion.g>
+
+              {/* Subtle crisp re-stroke of both circle arcs so perimeter continuity stays razor sharp */}
+              <circle
+                cx="116"
+                cy="92"
+                r="66"
+                fill="none"
+                stroke={
+                  isDark
+                    ? 'rgba(255, 255, 255, 0.1)'
+                    : 'rgba(0, 0, 0, 0.08)'
+                }
+                strokeWidth="0.9"
+                pointerEvents="none"
+              />
+              <circle
+                cx="204"
+                cy="92"
+                r="66"
+                fill="none"
+                stroke={
+                  isDark
+                    ? 'rgba(255, 255, 255, 0.1)'
+                    : 'rgba(0, 0, 0, 0.08)'
+                }
+                strokeWidth="0.9"
+                pointerEvents="none"
+              />
             </svg>
 
-            {/* Left Circle: Revenue */}
-            <motion.div
-              initial={{ x: -20 }}
-              whileInView={{ x: 0 }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              whileHover={{ scale: 1.03 }}
-              className={`w-[130px] h-[130px] rounded-full flex items-center justify-center -mr-5 z-10 ${nodeBeige} shadow-xs`}
-            >
-              <span className="text-[11px] font-medium pr-3">Revenue</span>
-            </motion.div>
-
-            {/* Center Overlap Circle */}
-            <motion.div
-              initial={{ scale: 0 }}
-              whileInView={{ scale: 1 }}
-              transition={{ delay: 0.2, type: 'spring', stiffness: 300 }}
-              className="w-10 h-10 rounded-full bg-[#2B7A88] z-20 shadow-md -mx-5 pointer-events-none"
-            />
-
-            {/* Right Circle: Trust */}
-            <motion.div
-              initial={{ x: 20 }}
-              whileInView={{ x: 0 }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              whileHover={{ scale: 1.03 }}
-              className={`w-[130px] h-[130px] rounded-full flex items-center justify-center -ml-5 z-10 ${nodeBeige} shadow-xs`}
-            >
-              <span className="text-[11px] font-medium pl-3">Trust</span>
-            </motion.div>
-
-            <div
-              className={`absolute bottom-1 text-[9.5px] font-medium ${mutedText}`}
-            >
+            <div className={`mt-1.5 text-[10px] font-medium tracking-wide ${mutedText}`}>
               Shared Overlap
             </div>
           </div>

@@ -16,8 +16,9 @@ export const DESIGNER_INFO = {
   resumePdfUrl: '/assets/aistudio/Vikram_Bhandari_2026_d80618d3.pdf',
   social: {
     linkedin: 'https://www.linkedin.com/in/vikrambhandari1/',
-    instagram: 'https://www.instagram.com/vikrambhandari1/',
-    x: 'https://x.com/vikrambhandari1',
+    instagram:
+      'https://www.instagram.com/vikrambhandari_?avpt=MTdkOGJvcDdoaTJmYw%3D%3D&utm_source=qr',
+    x: 'https://x.com/bhandarivikram_?s=11',
     medium: 'https://medium.com/@vikrambhandari1',
   },
 } as const;

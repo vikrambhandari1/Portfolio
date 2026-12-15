@@ -320,6 +320,7 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
   const isDark = theme === 'dark';
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [activeJourneyIdx, setActiveJourneyIdx] = useState<number>(0);
+  const [hoveredIaBranch, setHoveredIaBranch] = useState<string | null>(null);
 
   const highlightText = isDark ? 'text-[#EDEDED]' : 'text-[#171717]';
   const mutedText = isDark ? 'text-[#9A9A9A]' : 'text-[#5A5A5A]';
@@ -906,46 +907,241 @@ export const PlantifyCaseStudy: React.FC<PlantifyCaseStudyProps> = ({
       <section id="topic-ia-wireframes" className="scroll-mt-16 space-y-5">
         {renderSectionHeader('IA & Lo-Fi Wireframes')}
 
-        {/* Information Architecture Tree */}
+        {/* Information Architecture Tree (Connected rounded orthogonal joints) */}
         <div className={`p-5 sm:p-6 rounded-xl space-y-4 ${cardSurface}`}>
           <div className={`text-[12px] font-semibold uppercase tracking-wider ${subtleText}`}>
             Information Architecture
           </div>
 
-          <div className="flex flex-col items-center space-y-2">
-            <div className={`px-4 py-1.5 rounded-md border ${borderClass} text-[12px] font-medium ${highlightText}`}>
-              Splash Screen
-            </div>
-            <div className={`w-px h-3 ${dividerLineClass}`} />
-            <div className={`px-4 py-1.5 rounded-md border ${borderClass} text-[12px] font-medium ${highlightText}`}>
-              Login / Sign Up
-            </div>
-          </div>
+          {(() => {
+            const hoveredIdx = IA_BRANCHES.findIndex(
+              (b) => b.title === hoveredIaBranch
+            );
+            const hasHover = hoveredIdx !== -1;
+            const neutralLineBg = isDark ? 'bg-white/20' : 'bg-black/20';
+            const neutralLineBorder = isDark
+              ? 'border-white/20'
+              : 'border-black/20';
+            const activeLineBg = 'bg-[#0CAA00]';
+            const activeLineBorder = 'border-[#0CAA00]';
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            {IA_BRANCHES.map((branch) => (
-              <div
-                key={branch.title}
-                className={`p-3 rounded-lg border ${borderClass} space-y-2`}
-              >
-                <div className="text-[12.5px] font-semibold text-[#0CAA00] pb-1.5 border-b border-current/10">
-                  {branch.title}
+            return (
+              <div className="w-full flex flex-col items-center">
+                {/* Top Vertical Chain: Splash Screen -> Login / Sign Up (Flush, zero gap) */}
+                <div className="flex flex-col items-center">
+                  <div
+                    className={`px-4 py-1.5 rounded-md border text-[12px] font-medium transition-colors duration-200 ${
+                      hasHover
+                        ? 'border-[#0CAA00]/60 bg-[#0CAA00]/[0.07]'
+                        : borderClass
+                    } ${highlightText}`}
+                  >
+                    Splash Screen
+                  </div>
+                  <div
+                    className={`w-px h-4 transition-colors duration-200 ${
+                      hasHover ? activeLineBg : neutralLineBg
+                    }`}
+                  />
+                  <div
+                    className={`px-4 py-1.5 rounded-md border text-[12px] font-medium transition-colors duration-200 ${
+                      hasHover
+                        ? 'border-[#0CAA00]/75 bg-[#0CAA00]/[0.10]'
+                        : borderClass
+                    } ${highlightText}`}
+                  >
+                    Login / Sign Up
+                  </div>
+                  <div
+                    className={`w-px h-4 transition-colors duration-200 ${
+                      hasHover ? activeLineBg : neutralLineBg
+                    }`}
+                  />
                 </div>
-                <ul className="space-y-1.5">
-                  {branch.children.map((node) => (
-                    <li
-                      key={node}
-                      className={`px-2 py-1 rounded text-[11.5px] ${
-                        isDark ? 'bg-white/[0.04]' : 'bg-black/[0.04]'
-                      } ${mutedText}`}
-                    >
-                      {node}
-                    </li>
-                  ))}
-                </ul>
+
+                {/* 4 IA Branches — connected via rounded orthogonal elbows on both sm (4-col) & mobile (2x2) */}
+                <div className="w-full grid grid-cols-2 sm:grid-cols-4">
+                  {IA_BRANCHES.map((branch, colIdx) => {
+                    const isHovered = hoveredIdx === colIdx;
+                    const isFirst = colIdx === 0;
+                    const isLast = colIdx === IA_BRANCHES.length - 1;
+                    const isMobileLeft = colIdx % 2 === 0;
+                    const isMobileBottomActive =
+                      hoveredIdx === 2 || hoveredIdx === 3;
+
+                    // Exact desktop 4-column directional trunk highlights from center root
+                    const col1LeftActive = colIdx === 1 && hoveredIdx === 0;
+                    const col1RightActive =
+                      colIdx === 1 && (hoveredIdx === 0 || hoveredIdx === 1);
+                    const col2LeftActive =
+                      colIdx === 2 && (hoveredIdx === 2 || hoveredIdx === 3);
+                    const col2RightActive = colIdx === 2 && hoveredIdx === 3;
+
+                    return (
+                      <div
+                        key={branch.title}
+                        onMouseEnter={() => setHoveredIaBranch(branch.title)}
+                        onMouseLeave={() => setHoveredIaBranch(null)}
+                        className="relative flex flex-col items-center min-w-0"
+                      >
+                        {/* Mobile-only center vertical spine carrying root down from Row 1 to Row 2 */}
+                        {colIdx === 0 && (
+                          <span
+                            className={`sm:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-px transition-colors duration-200 ${
+                              isMobileBottomActive
+                                ? `${activeLineBg} z-10`
+                                : neutralLineBg
+                            }`}
+                          />
+                        )}
+
+                        {/* Mobile (< sm) 2-Column Rounded Orthogonal Connector */}
+                        <div className="sm:hidden relative w-full h-5">
+                          {isMobileLeft ? (
+                            <span
+                              className={`pointer-events-none absolute top-0 bottom-0 left-1/2 right-0 border-t border-l rounded-tl-lg transition-colors duration-200 ${
+                                isHovered
+                                  ? `${activeLineBorder} z-10`
+                                  : neutralLineBorder
+                              }`}
+                            />
+                          ) : (
+                            <span
+                              className={`pointer-events-none absolute top-0 bottom-0 left-0 right-1/2 border-t border-r rounded-tr-lg transition-colors duration-200 ${
+                                isHovered
+                                  ? `${activeLineBorder} z-10`
+                                  : neutralLineBorder
+                              }`}
+                            />
+                          )}
+                        </div>
+
+                        {/* Desktop (sm+) 4-Column Rounded Orthogonal Connector (Zero Overhang) */}
+                        <div className="hidden sm:block relative w-full h-5">
+                          {isFirst ? (
+                            <span
+                              className={`pointer-events-none absolute top-0 bottom-0 left-1/2 right-0 border-t border-l rounded-tl-lg transition-colors duration-200 ${
+                                isHovered
+                                  ? `${activeLineBorder} z-10`
+                                  : neutralLineBorder
+                              }`}
+                            />
+                          ) : isLast ? (
+                            <span
+                              className={`pointer-events-none absolute top-0 bottom-0 left-0 right-1/2 border-t border-r rounded-tr-lg transition-colors duration-200 ${
+                                isHovered
+                                  ? `${activeLineBorder} z-10`
+                                  : neutralLineBorder
+                              }`}
+                            />
+                          ) : (
+                            <>
+                              <span
+                                className={`pointer-events-none absolute top-0 left-0 right-1/2 h-px transition-colors duration-200 ${
+                                  col1LeftActive || col2LeftActive
+                                    ? `${activeLineBg} z-10`
+                                    : neutralLineBg
+                                }`}
+                              />
+                              <span
+                                className={`pointer-events-none absolute top-0 left-1/2 right-0 h-px transition-colors duration-200 ${
+                                  col1RightActive || col2RightActive
+                                    ? `${activeLineBg} z-10`
+                                    : neutralLineBg
+                                }`}
+                              />
+                              <span
+                                className={`pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px transition-colors duration-200 ${
+                                  isHovered
+                                    ? `${activeLineBg} z-10`
+                                    : neutralLineBg
+                                }`}
+                              />
+                            </>
+                          )}
+                        </div>
+
+                        {/* Branch Card */}
+                        <div className="w-full px-1.5 pb-2 sm:pb-0 flex-1 flex flex-col">
+                          <div
+                            className={`p-3 rounded-lg border flex-1 transition-colors duration-200 ${
+                              isHovered
+                                ? 'border-[#0CAA00]/75 bg-[#0CAA00]/[0.05]'
+                                : borderClass
+                            }`}
+                          >
+                            <div
+                              className={`text-[12.5px] font-semibold pb-1.5 border-b transition-colors duration-200 ${
+                                isHovered
+                                  ? 'text-[#0CAA00] border-[#0CAA00]/30'
+                                  : 'text-[#0CAA00] border-current/10'
+                              }`}
+                            >
+                              {branch.title}
+                            </div>
+
+                            {/* Connected Child Screens with Flush Rounded L-Elbows */}
+                            <ul className="w-full flex flex-col">
+                              {branch.children.map((node, childIdx) => {
+                                const isLastChild =
+                                  childIdx === branch.children.length - 1;
+                                const railBg = isHovered
+                                  ? activeLineBg
+                                  : neutralLineBg;
+                                const railBorder = isHovered
+                                  ? activeLineBorder
+                                  : neutralLineBorder;
+
+                                return (
+                                  <li
+                                    key={node}
+                                    className="w-full flex flex-col min-w-0"
+                                  >
+                                    <div
+                                      className={`relative w-full ${
+                                        childIdx === 0 ? 'h-2' : 'h-1.5'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`pointer-events-none absolute left-1.5 top-0 bottom-0 w-px transition-colors duration-200 ${railBg}`}
+                                      />
+                                    </div>
+                                    <div className="relative flex items-stretch pl-3.5 min-w-0">
+                                      {!isLastChild && (
+                                        <span
+                                          className={`pointer-events-none absolute left-1.5 top-0 bottom-0 w-px transition-colors duration-200 ${railBg}`}
+                                        />
+                                      )}
+                                      <span
+                                        className={`pointer-events-none absolute left-1.5 top-0 h-1/2 w-2 border-l border-b rounded-bl-md transition-colors duration-200 ${railBorder}`}
+                                      />
+                                      <span
+                                        className={`flex-1 min-w-0 px-2 py-1 rounded text-[11.5px] border transition-colors duration-200 ${
+                                          isHovered
+                                            ? isDark
+                                              ? 'bg-[#0CAA00]/12 border-[#0CAA00]/45 text-[#EDEDED]'
+                                              : 'bg-[#0CAA00]/10 border-[#0CAA00]/40 text-[#171717]'
+                                            : isDark
+                                            ? 'bg-white/[0.04] border-transparent'
+                                            : 'bg-black/[0.04] border-transparent'
+                                        } ${isHovered ? '' : mutedText}`}
+                                      >
+                                        {node}
+                                      </span>
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
 
         {/* Lo-Fi Wireframes Grid Image */}

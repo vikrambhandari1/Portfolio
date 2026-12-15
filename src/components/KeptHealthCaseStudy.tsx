@@ -527,12 +527,12 @@ export const KeptHealthCaseStudy: React.FC<KeptHealthCaseStudyProps> = ({
         {renderSectionHeader('Research Work')}
 
         <div className={`rounded-xl p-6 sm:p-7 relative overflow-hidden ${cardSurface}`}>
-          <div className="flex items-start gap-4">
-            {/* Yellow Marker Node + Vertical Dotted Path */}
-            <div className="flex flex-col items-center pt-1 shrink-0">
-              <span className="w-5 h-5 rounded-full bg-[#FED839] shadow-[0_0_16px_rgba(254,216,57,0.45)]" />
-              <div className="w-px h-52 border-l-2 border-dashed border-[#FED839]/40 my-2" />
-              <span className="w-3.5 h-3.5 rounded-full bg-[#FED839]/70" />
+          <div className="flex items-stretch gap-4">
+            {/* Yellow Marker Node + Flush Full-Height Vertical Dotted Path */}
+            <div className="flex flex-col items-center pt-1 pb-1 shrink-0">
+              <span className="w-5 h-5 rounded-full bg-[#FED839] shadow-[0_0_16px_rgba(254,216,57,0.45)] shrink-0" />
+              <div className="flex-1 w-0 border-l-2 border-dashed border-[#FED839]/45" />
+              <span className="w-3.5 h-3.5 rounded-full bg-[#FED839]/75 shrink-0" />
             </div>
 
             <div className="space-y-5 flex-1">
