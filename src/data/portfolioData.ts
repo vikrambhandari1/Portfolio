@@ -13,7 +13,7 @@ export interface Project {
 export const DESIGNER_INFO = {
   name: 'Vikram Bhandari',
   email: 'connect2vikrambhandari@gmail.com',
-  resumePdfUrl: '/assets/aistudio/Vikram_Bhandari_2026_d80618d3.pdf',
+  resumePdfUrl: '/assets/aistudio/Vikram_Bhandari_2027_9c05cec8.pdf',
   social: {
     linkedin: 'https://www.linkedin.com/in/vikrambhandari1/',
     instagram:

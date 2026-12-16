@@ -854,6 +854,7 @@ export default function App() {
     Array<{
       id: string;
       label: string;
+      handle?: string;
       href: string;
       download?: string;
       isResume?: boolean;
@@ -864,21 +865,31 @@ export default function App() {
       {
         id: 'linkedin',
         label: 'LinkedIn',
+        handle: 'in/vikrambhandari1',
         href: DESIGNER_INFO.social.linkedin,
         icon: (
           <svg
             className="w-4 h-4 shrink-0"
             viewBox="0 0 24 24"
-            fill="currentColor"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+            <rect width="20" height="20" x="2" y="2" rx="4.5" ry="4.5" />
+            <path d="M7.5 7.5v.01" />
+            <path d="M7.5 11v5.5" />
+            <path d="M11.5 16.5V11" />
+            <path d="M11.5 13.5a2.5 2.5 0 0 1 5 0v3" />
           </svg>
         ),
       },
       {
         id: 'instagram',
         label: 'Instagram',
+        handle: '@vikrambhandari_',
         href: DESIGNER_INFO.social.instagram,
         icon: (
           <svg
@@ -900,6 +911,7 @@ export default function App() {
       {
         id: 'x',
         label: 'X',
+        handle: '@bhandarivikram_',
         href: DESIGNER_INFO.social.x,
         icon: (
           <svg
@@ -915,6 +927,7 @@ export default function App() {
       {
         id: 'medium',
         label: 'Medium',
+        handle: '@vikrambhandari1',
         href: DESIGNER_INFO.social.medium,
         icon: (
           <svg
@@ -931,7 +944,7 @@ export default function App() {
         id: 'resume',
         label: 'Resume',
         href: DESIGNER_INFO.resumePdfUrl,
-        download: 'Vikram_Bhandari_2026.pdf',
+        download: 'Vikram_Bhandari_2027.pdf',
         isResume: true,
         icon: <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />,
       },
@@ -1510,13 +1523,17 @@ export default function App() {
                       className={`absolute left-0 right-0 bottom-[calc(100%+12px)] z-40 origin-bottom overflow-hidden w-full p-2 rounded-[20px] backdrop-blur-[24px] backdrop-saturate-[1.6] flex flex-col gap-1 will-change-transform ${
                         isDark
                           ? 'bg-gradient-to-br from-white/[0.14] via-slate-200/[0.06] to-white/[0.10] border border-white/[0.09] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(255,255,255,0.04)]'
-                          : 'bg-gradient-to-br from-[#4F667C]/62 via-[#3F566C]/54 to-[#4D647A]/58 border border-white/[0.14] shadow-[0_18px_42px_-12px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(255,255,255,0.05)]'
+                          : 'bg-gradient-to-br from-white/92 via-white/85 to-[#F8FAFC]/88 border border-black/[0.08] shadow-[0_18px_42px_-12px_rgba(15,23,42,0.14),0_2px_8px_-2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(15,23,42,0.03)]'
                       }`}
                     >
                       {/* Soft diagonal frosted light diffusion across the glass surface */}
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-[20px] bg-gradient-to-br from-white/[0.14] via-transparent to-white/[0.06]"
+                        className={`pointer-events-none absolute inset-0 rounded-[20px] bg-gradient-to-br ${
+                          isDark
+                            ? 'from-white/[0.14] via-transparent to-white/[0.06]'
+                            : 'from-white/60 via-transparent to-white/25'
+                        }`}
                       />
                       {elsewhereLinks.map((item) => {
                         const isItemHovered = hoveredSocialId === item.id;
@@ -1527,7 +1544,9 @@ export default function App() {
                             {item.isResume && (
                               <div
                                 aria-hidden="true"
-                                className="relative z-10 mx-2 my-1 h-px bg-white/[0.08]"
+                                className={`relative z-10 mx-2 my-1 h-px ${
+                                  isDark ? 'bg-white/[0.08]' : 'bg-black/[0.07]'
+                                }`}
                               />
                             )}
                             <motion.a
@@ -1560,13 +1579,23 @@ export default function App() {
                                 setHoveredSocialId(null);
                               }}
                               className={`relative z-10 min-h-[46px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-[14px] transition-colors duration-150 ${
-                                isItemHovered ? 'text-white' : 'text-white/95'
+                                isDark
+                                  ? isItemHovered
+                                    ? 'text-white'
+                                    : 'text-white/95'
+                                  : isItemHovered
+                                  ? 'text-[#111111]'
+                                  : 'text-[#171717]'
                               }`}
                             >
                               {isItemHovered && (
                                 <motion.span
                                   layoutId="elsewhere-row-pill"
-                                  className="absolute inset-0 rounded-xl z-0 bg-white/[0.13]"
+                                  className={`absolute inset-0 rounded-xl z-0 ${
+                                    isDark
+                                      ? 'bg-white/[0.13]'
+                                      : 'bg-black/[0.05]'
+                                  }`}
                                   transition={{
                                     type: 'spring',
                                     stiffness: 480,
@@ -1586,7 +1615,9 @@ export default function App() {
                                     stiffness: 440,
                                     damping: 26,
                                   }}
-                                  className="inline-flex items-center justify-center shrink-0 text-white"
+                                  className={`w-4 h-4 inline-flex items-center justify-center shrink-0 ${
+                                    isDark ? 'text-white' : 'text-[#171717]'
+                                  }`}
                                 >
                                   {item.icon}
                                 </motion.span>
@@ -1597,9 +1628,26 @@ export default function App() {
                                     stiffness: 440,
                                     damping: 28,
                                   }}
-                                  className="font-medium truncate text-white"
+                                  className={`font-medium truncate ${
+                                    isDark ? 'text-white' : 'text-[#171717]'
+                                  }`}
                                 >
-                                  {item.label}
+                                  <span>{item.label}</span>
+                                  {item.handle && (
+                                    <span
+                                      className={`font-normal transition-colors duration-150 ${
+                                        isDark
+                                          ? isItemHovered
+                                            ? 'text-white/70'
+                                            : 'text-white/55'
+                                          : isItemHovered
+                                          ? 'text-[#525252]'
+                                          : 'text-[#737373]'
+                                      }`}
+                                    >
+                                      , {item.handle}
+                                    </span>
+                                  )}
                                 </motion.span>
                               </span>
 
@@ -1616,7 +1664,9 @@ export default function App() {
                                   duration: 0.18,
                                   ease: [0.22, 1, 0.36, 1],
                                 }}
-                                className="relative z-10 inline-flex items-center shrink-0 text-white"
+                                className={`relative z-10 inline-flex items-center shrink-0 ${
+                                  isDark ? 'text-white' : 'text-[#171717]'
+                                }`}
                               >
                                 {item.isResume ? (
                                   <Download className="w-3.5 h-3.5" />
