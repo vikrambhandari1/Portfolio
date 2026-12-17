@@ -294,6 +294,7 @@ export default function App() {
   const [isIndexHovered, setIsIndexHovered] = useState(false);
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const copiedEmailTimerRef = useRef<number | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string>('overview');
   const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -804,18 +805,32 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (copiedEmailTimerRef.current !== null) {
+        window.clearTimeout(copiedEmailTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyEmail = useCallback(() => {
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed) {
       return;
     }
     try {
-      navigator.clipboard.writeText(DESIGNER_INFO.email);
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2000);
+      navigator.clipboard?.writeText(DESIGNER_INFO.email)?.catch(() => {});
     } catch {
       // Ignore clipboard error
     }
+    setCopiedEmail(true);
+    if (copiedEmailTimerRef.current !== null) {
+      window.clearTimeout(copiedEmailTimerRef.current);
+    }
+    copiedEmailTimerRef.current = window.setTimeout(() => {
+      setCopiedEmail(false);
+      copiedEmailTimerRef.current = null;
+    }, 1800);
   }, []);
 
   const bgClass = isDark
@@ -1008,7 +1023,7 @@ export default function App() {
                   if (!isTouchDevice) setIsThemeHovered(false);
                 }}
                 aria-label="Toggle theme"
-                className={`relative p-2 rounded-full transition-colors cursor-pointer ${
+                className={`relative w-[40px] h-[40px] sm:w-[34px] sm:h-[34px] rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
                   isThemeHovered ? highlightText : `${mutedText} ${hoverHighlightText}`
                 }`}
               >
@@ -1333,7 +1348,7 @@ export default function App() {
                       if (!isTouchDevice) setIsThemeHovered(false);
                     }}
                     aria-label="Toggle theme"
-                    className={`relative p-2 rounded-full transition-colors cursor-pointer ${
+                    className={`relative w-[40px] h-[40px] sm:w-[34px] sm:h-[34px] rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
                       isThemeHovered ? highlightText : `${mutedText} ${hoverHighlightText}`
                     }`}
                   >
@@ -1382,8 +1397,8 @@ export default function App() {
                   <span className={highlightText}>6+ years of experience</span>.
                   I love solving problems, knowing that thoughtful design can
                   make everyday experiences better for so many people. Beyond
-                  design, I have a soft spot for football and a curiosity for
-                  exploring and building new things.
+                  design, I enjoy playing football, exploring new technologies and
+                  devices.
                 </p>
               </section>
 
@@ -1499,28 +1514,33 @@ export default function App() {
                     <motion.div
                       ref={connectPanelRef}
                       role="menu"
-                      aria-label="Find Me On links"
+                      aria-label="Fin me on links"
                       onMouseLeave={() => setHoveredSocialId(null)}
                       initial={{
                         opacity: 0,
-                        y: 8,
-                        scale: 0.98,
+                        y: 6,
+                        scale: 0.992,
                       }}
                       animate={{
                         opacity: 1,
                         y: 0,
                         scale: 1,
+                        transition: {
+                          opacity: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+                          y: { duration: 0.34, ease: [0.16, 1, 0.3, 1] },
+                          scale: { duration: 0.34, ease: [0.16, 1, 0.3, 1] },
+                        },
                       }}
                       exit={{
                         opacity: 0,
-                        y: 6,
-                        scale: 0.985,
+                        y: 4,
+                        scale: 0.994,
+                        transition: {
+                          duration: 0.2,
+                          ease: [0.22, 1, 0.36, 1],
+                        },
                       }}
-                      transition={{
-                        duration: 0.22,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      className={`absolute left-0 right-0 bottom-[calc(100%+12px)] z-40 origin-bottom overflow-hidden w-full p-2 rounded-[20px] backdrop-blur-[24px] backdrop-saturate-[1.6] flex flex-col gap-1 will-change-transform ${
+                      className={`absolute left-0 right-0 bottom-[calc(100%+12px)] z-40 origin-bottom overflow-hidden w-full p-2 rounded-[20px] backdrop-blur-[24px] backdrop-saturate-[1.6] flex flex-col gap-1 will-change-[transform,opacity] ${
                         isDark
                           ? 'bg-gradient-to-br from-white/[0.14] via-slate-200/[0.06] to-white/[0.10] border border-white/[0.09] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(255,255,255,0.04)]'
                           : 'bg-gradient-to-br from-white/92 via-white/85 to-[#F8FAFC]/88 border border-black/[0.08] shadow-[0_18px_42px_-12px_rgba(15,23,42,0.14),0_2px_8px_-2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(15,23,42,0.03)]'
@@ -1535,7 +1555,7 @@ export default function App() {
                             : 'from-white/60 via-transparent to-white/25'
                         }`}
                       />
-                      {elsewhereLinks.map((item) => {
+                      {elsewhereLinks.map((item, idx) => {
                         const isItemHovered = hoveredSocialId === item.id;
                         const isItemDimmed =
                           hoveredSocialId !== null && !isItemHovered;
@@ -1555,11 +1575,21 @@ export default function App() {
                               target="_blank"
                               rel="noreferrer"
                               download={item.download}
+                              initial={{ opacity: 0, y: 4 }}
                               animate={{
                                 opacity: isItemDimmed ? 0.56 : 1,
+                                y: 0,
                               }}
                               transition={{
-                                opacity: { duration: 0.16 },
+                                opacity: {
+                                  duration: 0.16,
+                                  ease: 'easeOut',
+                                },
+                                y: {
+                                  duration: 0.3,
+                                  delay: idx * 0.018,
+                                  ease: [0.16, 1, 0.3, 1],
+                                },
                               }}
                               whileTap={{ scale: 0.985 }}
                               onPointerDown={(e) => {
@@ -1682,7 +1712,7 @@ export default function App() {
                   )}
                 </AnimatePresence>
 
-                <div className="flex items-center -ml-2 shrink-0">
+                <div className="flex items-center -ml-2.5 shrink-0">
                   {/* Elsewhere Trigger */}
                   <div
                     ref={connectMenuRef}
@@ -1747,7 +1777,7 @@ export default function App() {
                           }}
                         />
                       )}
-                      <span>Find Me On</span>
+                      <span>Fin me on</span>
                       <motion.span
                         animate={{
                           x:
@@ -1813,7 +1843,43 @@ export default function App() {
                 </div>
 
                 {/* Email button */}
-                <div className="relative ml-auto -mr-2 min-w-0 flex flex-col items-end">
+                <div className="relative ml-auto -mr-2.5 min-w-0 flex flex-col items-end">
+                  <AnimatePresence>
+                    {copiedEmail && (
+                      <motion.div
+                        role="status"
+                        aria-live="polite"
+                        initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          scale: 1,
+                          transition: {
+                            duration: 0.22,
+                            ease: [0.16, 1, 0.3, 1],
+                          },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: 4,
+                          scale: 0.97,
+                          transition: {
+                            duration: 0.18,
+                            ease: [0.22, 1, 0.36, 1],
+                          },
+                        }}
+                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%+10px)] z-40 px-3 py-1.5 rounded-full backdrop-blur-xl inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium will-change-[transform,opacity] ${
+                          isDark
+                            ? 'bg-gradient-to-br from-white/[0.16] via-slate-200/[0.08] to-white/[0.12] text-[#F4F4F5] border border-white/[0.12] shadow-[0_10px_28px_-8px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.16)]'
+                            : 'bg-white/92 text-[#171717] border border-black/[0.08] shadow-[0_10px_28px_-8px_rgba(15,23,42,0.16),0_2px_6px_-1px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                        }`}
+                      >
+                        <span>Mail copied</span>
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     type="button"
@@ -1832,8 +1898,8 @@ export default function App() {
                     onBlur={() => {
                       if (!isTouchDevice) setHoveredFooterId(null);
                     }}
-                    className={`relative max-w-full px-2 py-1 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap select-text transition-all duration-200 cursor-pointer ${
-                      hoveredFooterId === 'email'
+                    className={`relative max-w-full min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap select-text transition-all duration-200 cursor-pointer ${
+                      hoveredFooterId === 'email' || copiedEmail
                         ? `${highlightText} font-medium`
                         : hoveredFooterId !== null
                         ? `${mutedText} opacity-40`
@@ -1864,7 +1930,7 @@ export default function App() {
                         stiffness: 440,
                         damping: 22,
                       }}
-                      className="inline-flex items-center"
+                      className="inline-flex items-center shrink-0"
                     >
                       {copiedEmail ? (
                         <Check className="w-3.5 h-3.5" />
