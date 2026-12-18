@@ -28,5 +28,5 @@ export const PROJECTS: Project[] = [
   { id: 'kept-health', title: "K'ept Health" },
   { id: 'tour-me-app', title: 'Tour Me App' },
   { id: 'maybeathome', title: 'MaybeAtHome' },
-  { id: 'euclid-visionary-optics', title: 'Euclid & Visionary optics' },
+  { id: 'euclid-visionary-optics', title: 'Euclid & Visionary Optics' },
 ];
