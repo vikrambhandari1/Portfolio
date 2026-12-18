@@ -1514,7 +1514,7 @@ export default function App() {
                     <motion.div
                       ref={connectPanelRef}
                       role="menu"
-                      aria-label="Fin me on links"
+                      aria-label="Find me on links"
                       onMouseLeave={() => setHoveredSocialId(null)}
                       initial={{
                         opacity: 0,
@@ -1777,7 +1777,7 @@ export default function App() {
                           }}
                         />
                       )}
-                      <span>Fin me on</span>
+                      <span>Find me on</span>
                       <motion.span
                         animate={{
                           x:
