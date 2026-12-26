@@ -20,12 +20,19 @@ export const SECURITY_PLACE_TOPICS: CaseStudyTopicItem[] = [
 
 export const KEPT_HEALTH_TOPICS: CaseStudyTopicItem[] = [
   { id: 'overview', title: 'Overview' },
-  { id: 'problem-solution', title: 'Problem & Solution' },
-  { id: 'the-website', title: 'The Website' },
-  { id: 'research-work', title: 'Research Work' },
-  { id: 'design-system', title: 'Design System' },
-  { id: 'ui-design', title: 'User Interface (UI) Design' },
-  { id: 'mobile-screens', title: '50+ Mobile Screens' },
+  { id: 'context', title: 'Context' },
+  { id: 'kickoff', title: 'Kickoff' },
+  { id: 'research', title: 'Research' },
+  { id: 'ideas', title: 'Brainstorming' },
+  { id: 'structure', title: 'Structure' },
+  { id: 'wireframes', title: 'Wireframes' },
+  { id: 'visual', title: 'Visual design' },
+  { id: 'testing', title: 'Testing' },
+  { id: 'iteration', title: 'Iteration' },
+  { id: 'team', title: 'Working together' },
+  { id: 'product', title: 'Final product' },
+  { id: 'launch', title: 'Launch' },
+  { id: 'learnings', title: 'Learnings' },
 ];
 
 export const MAYBE_AT_HOME_TOPICS: CaseStudyTopicItem[] = [
@@ -57,16 +64,20 @@ export const PLANTIFY_TOPICS: CaseStudyTopicItem[] = [
 ];
 
 export const TOUR_ME_APP_TOPICS: CaseStudyTopicItem[] = [
-  { id: 'overview', title: 'The Overview' },
-  { id: 'challenge', title: 'The Challenge' },
-  { id: 'defining-experience', title: 'Defining the Experience' },
-  { id: 'product-strategy', title: 'The Product Strategy' },
-  { id: 'experience-architecture', title: 'Experience Architecture' },
-  { id: 'strategy-to-experience', title: 'Translating Strategy Into Experience' },
-  { id: 'real-constraints', title: 'Designing Within Real Constraints' },
-  { id: 'the-outcome', title: 'The Outcome' },
-  { id: 'measuring-quality', title: 'Measuring Experience Quality' },
-  { id: 'reflection', title: 'Reflection' },
+  { id: 'overview', title: 'Overview' },
+  { id: 'context', title: 'Context' },
+  { id: 'kickoff', title: 'Kickoff' },
+  { id: 'research', title: 'Research' },
+  { id: 'ideas', title: 'Brainstorming' },
+  { id: 'structure', title: 'Structure' },
+  { id: 'wireframes', title: 'Wireframes' },
+  { id: 'visual', title: 'Visual design' },
+  { id: 'testing', title: 'Testing' },
+  { id: 'iteration', title: 'Iteration' },
+  { id: 'team', title: 'Working together' },
+  { id: 'product', title: 'Final product' },
+  { id: 'launch', title: 'Launch' },
+  { id: 'learnings', title: 'Learnings' },
 ];
 
 export const EUCLID_VISIONARY_OPTICS_TOPICS: CaseStudyTopicItem[] = [

@@ -104,9 +104,8 @@ function preloadProjectAssets(projectId: string) {
 }
 
 /**
- * Custom SVG icon that rests in the Redirect position (↗)
- * and smoothly spring-morphs on hover into a Right Page-Navigation Arrow (→ / >),
- * inspired by the attached stroke-morphing icon animation video.
+ * Custom SVG right-pointing navigation arrow (→)
+ * that stays straight at rest and smoothly nudges right on hover.
  */
 const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
   isHovered,
@@ -119,7 +118,7 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       animate={{
-        rotate: isHovered ? 0 : -45,
+        rotate: 0,
         x: isHovered ? 2 : 0,
         scale: isHovered ? 1.08 : 1,
       }}
@@ -131,9 +130,9 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
       }}
       className="overflow-visible"
     >
-      {/* Horizontal stem that smoothly retracts/morphs as the head becomes a crisp navigation chevron/arrow */}
+      {/* Horizontal stem */}
       <motion.line
-        x1={isHovered ? 3.5 : 3.5}
+        x1="3.5"
         y1="9"
         x2="13.5"
         y2="9"
@@ -141,8 +140,8 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
         strokeWidth="1.75"
         strokeLinecap="round"
         animate={{
-          opacity: isHovered ? 1 : 1,
-          x1: isHovered ? 2.5 : 4,
+          opacity: 1,
+          x1: isHovered ? 2.5 : 3.5,
         }}
         transition={{
           type: 'spring',
@@ -151,7 +150,7 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
         }}
       />
 
-      {/* Top wing of the arrow / chevron */}
+      {/* Top wing of the arrow */}
       <motion.line
         x1="8.5"
         y1="4"
@@ -161,7 +160,7 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
         strokeWidth="1.75"
         strokeLinecap="round"
         animate={{
-          x1: isHovered ? 8.5 : 7.5,
+          x1: 8.5,
           y1: isHovered ? 3.75 : 4,
           x2: 13.75,
           y2: 9,
@@ -173,7 +172,7 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
         }}
       />
 
-      {/* Bottom wing of the arrow / chevron */}
+      {/* Bottom wing of the arrow */}
       <motion.line
         x1="8.5"
         y1="14"
@@ -183,7 +182,7 @@ const MorphingRedirectIcon: React.FC<{ isHovered: boolean }> = React.memo(({
         strokeWidth="1.75"
         strokeLinecap="round"
         animate={{
-          x1: isHovered ? 8.5 : 7.5,
+          x1: 8.5,
           y1: isHovered ? 14.25 : 14,
           x2: 13.75,
           y2: 9,
@@ -902,44 +901,6 @@ export default function App() {
         ),
       },
       {
-        id: 'instagram',
-        label: 'Instagram',
-        handle: '@vikrambhandari_',
-        href: DESIGNER_INFO.social.instagram,
-        icon: (
-          <svg
-            className="w-4 h-4 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-          </svg>
-        ),
-      },
-      {
-        id: 'x',
-        label: 'X',
-        handle: '@bhandarivikram_',
-        href: DESIGNER_INFO.social.x,
-        icon: (
-          <svg
-            className="w-4 h-4 shrink-0"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-          </svg>
-        ),
-      },
-      {
         id: 'medium',
         label: 'Medium',
         handle: '@vikrambhandari1',
@@ -1126,19 +1087,11 @@ export default function App() {
                   </AnimatePresence>
                 </div>
 
-                {/* Project Title + Clickable Case Study Topic Headings */}
+                {/* Clickable Case Study Topic Headings */}
                 <nav
                   aria-label="Case study sections"
                   className="mt-7 flex flex-col items-start"
                 >
-                  <button
-                    type="button"
-                    onClick={scrollToTop}
-                    className={`text-[13px] ${sidebarMetaText} mb-2.5 text-left transition-colors duration-150 cursor-pointer`}
-                  >
-                    {activeProject.title}
-                  </button>
-
                   <div
                     className="flex flex-col items-start space-y-1 w-full -ml-2"
                     onMouseLeave={() => setHoveredSidebarId(null)}
@@ -1402,7 +1355,7 @@ export default function App() {
                 </p>
               </section>
 
-              {/* 3. Work Listing (Redirect Arrow ↗ morphing to Right Arrow → on Hover + Video-inspired Hover Pill Tooltip) */}
+              {/* 3. Work Listing (Straight Right Arrow → with Hover Slide + Hover Pill Tooltip) */}
               <section className="space-y-2">
                 <h2
                   data-bird-perch="work-heading"
@@ -1499,7 +1452,7 @@ export default function App() {
                 </div>
               </section>
 
-              {/* 4. Minimal Connect Bar (Elsewhere [LinkedIn, Instagram, X, Medium, Resume] on left; Email opposite on right) */}
+              {/* 4. Minimal Connect Bar (Elsewhere [LinkedIn, Medium, Resume] on left; Email opposite on right) */}
               <footer
                 data-bird-perch="footer-divider"
                 data-bird-perch-kind="line"

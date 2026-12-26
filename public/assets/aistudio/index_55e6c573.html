@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K'ept Health case study</title>
+<meta name="claude:search" content="A long-form product design case study of the K'ept Health iPhone skincare app, written as a quiet single-column essay. It follows the work from the first team discussions through research, brainstorming, information architecture, wireframes, visual design, testing of competing versions, iteration and the App Store launch, with looping phone videos of each flow. Similar to a designer's portfolio case study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fdfdfc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light;--bg:#fdfdfc;--ink:#111;--mute:#666;--line:rgba(0,0,0,.09);--panel:#f2f2f0;--chip:rgba(0,0,0,.05);--honey:#f2d25c;--col:550px;--rule:#ececea;--surface:#fff;--note:#fdf3c8;--home:#fff9df;--edge:rgba(0,0,0,.06);--edge2:rgba(0,0,0,.05);--dash:rgba(0,0,0,.2);--uline:rgba(0,0,0,.2);--on-ink:#fff;--wf-bg:#fff;--wf-1:#e6e6e3;--wf-2:#d9d9d6;--wf-3:#cfcfcc;--wf-4:#f1f1ef;--wf-s:#b9b9b6;--wf-k:#888;--wf-btn:#555}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0f;--ink:#ececea;--mute:#9b9b98;--line:rgba(255,255,255,.1);--panel:#1a1a1b;--chip:rgba(255,255,255,.06);--rule:#2a2a2b;--surface:#242425;--note:#3a3320;--home:#2d2919;--edge:rgba(255,255,255,.08);--edge2:rgba(255,255,255,.06);--dash:rgba(255,255,255,.22);--uline:rgba(255,255,255,.28);--on-ink:#0e0e0f;--wf-bg:#242425;--wf-1:#3a3a3b;--wf-2:#444446;--wf-3:#4d4d4f;--wf-4:#2f2f30;--wf-s:#5c5c5e;--wf-k:#8a8a88;--wf-btn:#8a8a88}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e0f;--ink:#ececea;--mute:#9b9b98;--line:rgba(255,255,255,.1);--panel:#1a1a1b;--chip:rgba(255,255,255,.06);--rule:#2a2a2b;--surface:#242425;--note:#3a3320;--home:#2d2919;--edge:rgba(255,255,255,.08);--edge2:rgba(255,255,255,.06);--dash:rgba(255,255,255,.22);--uline:rgba(255,255,255,.28);--on-ink:#0e0e0f;--wf-bg:#242425;--wf-1:#3a3a3b;--wf-2:#444446;--wf-3:#4d4d4f;--wf-4:#2f2f30;--wf-s:#5c5c5e;--wf-k:#8a8a88;--wf-btn:#8a8a88}}
+body{transition:background-color .3s,color .3s}
+.wf svg [fill="#fff"]{fill:var(--wf-bg)}.wf svg [fill="#e6e6e3"]{fill:var(--wf-1)}.wf svg [fill="#d9d9d6"]{fill:var(--wf-2)}.wf svg [fill="#cfcfcc"]{fill:var(--wf-3)}.wf svg [fill="#f1f1ef"]{fill:var(--wf-4)}.wf svg[stroke="#b9b9b6"]{stroke:var(--wf-s)}.wf svg [stroke="#b9b9b6"]{stroke:var(--wf-s)}.wf svg [stroke="#888"]{stroke:var(--wf-k)}.wf svg [fill="#888"]{fill:var(--wf-k)}.wf svg [fill="#555"]{fill:var(--wf-btn)}.wf svg [fill="#999"]{fill:var(--wf-k)}.wf svg [stroke="#e2e2df"]{stroke:var(--wf-1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:40px}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 14px/21px Inter,system-ui,-apple-system,sans-serif;letter-spacing:-.006em;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--ink);text-decoration-color:var(--uline);text-underline-offset:3px}
+img,video{display:block;max-width:100%;height:auto}
+h1,h2,h3,h4{font-size:14px;line-height:21px;font-weight:600;margin:0;letter-spacing:-.01em}
+p,ul,ol{margin:16px 0 0}ul,ol{padding-left:18px}li+li{margin-top:6px}li::marker{color:var(--mute)}
+b,strong{font-weight:600}.mute{color:var(--mute)}.small{font-size:13px;line-height:19px}
+sup{font-size:10px;line-height:0}sup a{text-decoration:none;color:var(--mute);padding:0 1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<style>
+.band{padding:0 16px;margin-top:112px}.band.hero{margin-top:0;padding-top:72px}
+.wrap{max-width:var(--col);margin-inline:auto}
+.titlerow{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.titlerow .mute{white-space:nowrap}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.meta dt{font-size:12px;color:var(--mute)}.meta dd{margin:2px 0 0}
+@media (max-width:560px){.meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+figure{margin:32px 0 0}
+.vf,.frame{background:var(--panel);border-radius:14px;overflow:hidden}
+.vf video{width:100%;aspect-ratio:var(--ar,550/640);object-fit:cover;background:var(--panel)}
+.frame img{width:100%}picture{display:block}
+figcaption{font-size:12px;line-height:18px;color:var(--mute);text-align:center;margin-top:10px;padding-inline:8px}
+figcaption b{color:var(--ink);font-weight:600}
+.toc{position:fixed;top:72px;left:max(24px,calc(50vw - 275px - 220px));width:160px;z-index:10;display:grid;gap:2px}
+.toc a{font-size:13px;text-decoration:none;color:var(--mute);padding:3px 0;transition:color .2s}
+.toc a.on,.toc a:hover{color:var(--ink)}
+@media (max-width:1040px){.toc{display:none}}
+section h2{display:flex;align-items:center;gap:10px;font-size:17px;line-height:24px;letter-spacing:-.015em}
+section h2::after{content:"";flex:1;height:1px;background:var(--rule)}
+section h2+p,section h2+div{margin-top:16px}
+.sub{margin-top:64px}
+.sub>h3{display:flex;align-items:center;gap:8px}
+.sub>h3::before{content:"";width:14px;height:1.5px;border-radius:1px;background:var(--ink);flex:none}
+.sub>h3+*{margin-top:12px}
+.tldr>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.tldr>div:first-child{padding-top:4px}.tldr>div:last-child{border-bottom:0}
+.tldr b{font-weight:450;color:var(--mute)}.tldr p{margin:0}
+@media (max-width:560px){.tldr>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.callout{margin-top:28px;padding:18px 20px;background:var(--panel);border-radius:14px}
+.callout b{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.card{background:var(--panel);border-radius:14px;padding:18px 18px 16px}
+.card b{display:block;font-size:13px;line-height:18px}.card p{margin:4px 0 0;font-size:13px;line-height:19px;color:var(--mute)}
+.card i{font-style:normal;display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:18px;color:var(--ink)}
+@media (max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--line);margin:0}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:11px;font-weight:600;margin-top:1px}
+.steps b{display:block}.steps span{color:var(--mute)}
+.quote{margin:56px 0;font-weight:600;font-size:15px;line-height:23px}
+.quote p{margin:8px 0 0;font-weight:450;font-size:14px;color:var(--mute)}
+.rv{opacity:1}.js .rv{opacity:0;transform:translateY(14px)}.js .rv.in{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+</style>
+
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="titlerow"><h1>K'ept Health</h1></div>
+    <p>K'ept Health is an iPhone app that helps women, and women of colour in particular, understand why their skin looks the way it does. It links sleep, stress, diet and products to what shows up on the skin, keeps a record of routines and progress, and connects people with board-certified dermatologists. I was one of two designers on the app, from the first conversations with the team to the App Store launch.</p>
+    <dl class="meta">
+      <div><dt>My role</dt><dd>UI/UX designer</dd></div>
+      <div><dt>Team</dt><dd>2 designers, 1 PM, 3 developers</dd></div>
+      <div><dt>Timeline</dt><dd>About 6 months</dd></div>
+      <div><dt>Platform</dt><dd>Mobile iOS 16.5 and later</dd></div>
+      <div><dt>Status</dt><dd>Available in App Store</dd></div>
+    </dl>
+    <figure>
+      <div class="vf"><video data-v="hero" muted loop playsinline autoplay preload="auto" data-poster="v/hero" width="550" height="640" aria-label="Scrolling through the K'ept Health home screen"></video></div>
+      <figcaption>Home, from the skin score down to the Skin Health Index.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#overview">Overview</a><a href="#context">Context</a><a href="#kickoff">Kickoff</a><a href="#research">Research</a><a href="#ideas">Brainstorming</a><a href="#structure">Structure</a><a href="#wireframes">Wireframes</a><a href="#visual">Visual design</a><a href="#testing">Testing</a><a href="#iteration">Iteration</a><a href="#team">Working together</a><a href="#product">Final product</a><a href="#launch">Launch</a><a href="#learnings">Learnings</a>
+</nav>
+
+<section class="band" id="overview">
+  <div class="wrap">
+    <h2>The short version</h2>
+    <div class="tldr rv">
+      <div><b>The problem</b><p>Skin problems are often driven by things that happen away from the mirror: poor sleep, stress, diet, the wrong products. Women with darker skin also face a care system whose teaching material barely shows their skin. Most skincare apps sell products or log routines, but don't help people work out the cause.</p></div>
+      <div><b>What we did</b><p>We designed one app around a single idea: start with why. An 11-step skin and lifestyle questionnaire gives every other part of the app its context. Home turns that into a skin score and eight trackers. Care, Programs and Research connect people with dermatologists, live events and articles.</p></div>
+      <div><b>The result</b><p>K'ept Health launched on the App Store in January 2024. The Figma file holds 84 screens across onboarding, the questionnaire, Home, Care, Programs, Research, notifications, skin analysis, the add forms and settings.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="context">
+  <div class="wrap">
+    <h2>Why K'ept exists</h2>
+    <p>K'ept's founder, Sheena Franklin, spent years as a healthcare lobbyist. She started the company after struggling to find good dermatology care for her own skin condition. That story set the brief: the app had to work for people the system tends to overlook, and it had to treat skin as part of whole-body health.</p>
+    <p>The research backs up both halves of that brief.</p>
+    <div class="cards">
+      <div class="card rv"><b>Darker skin is missing from training</b><p>Studies of dermatology textbooks found that only about 4% to 19% of photos showed disease on darker skin. In the American Academy of Dermatology's basic curriculum, it was about 16%.</p><i>So the app had to show every skin tone and connect people with dermatologists who know skin of colour.</i></div>
+      <div class="card rv"><b>Skin reflects how you live</b><p>Good sleepers' skin barrier recovered about 30% better than poor sleepers' in one clinical study. In another, acne got worse during exams, and the change tracked the students' stress levels.</p><i>So the questionnaire asks about water, diet, vitamins, sleep, exercise and stress, not only about skin type.</i></div>
+    </div>
+    <p class="callout rv"><b>The ask</b>One place where a woman can understand what's affecting her skin, keep track of what she does about it, and reach a dermatologist who understands her skin, without starting from scratch every time.</p>
+  </div>
+</section>
+
+<section class="band" id="kickoff">
+  <div class="wrap">
+    <h2>Starting with the team</h2>
+    <p>The first conversations were with the founder, the PM, the other designer and the three developers. Before anyone drew a screen, we agreed on who the app was for, what it had to do on day one, and what would limit us.</p>
+    <ol class="steps rv">
+      <li><i>1</i><div><b>Who it's for</b><span>Women, with women of colour as the people we design for first. If the app works for them, it works for everyone else too. The reverse isn't true.</span></div></li>
+      <li><i>2</i><div><b>What it has to do first</b><span>Help people understand their skin, track what they do about it, and connect with experts. Everything else could wait for later versions.</span></div></li>
+      <li><i>3</i><div><b>What limits us</b><span>iPhone only. Health information that has to be handled with care, with a HIPAA notice and a consent step at sign-up. A paid membership that has to follow App Store rules. And three developers, which meant reusing a few patterns everywhere rather than designing every screen from scratch.</span></div></li>
+    </ol>
+    <div class="sub">
+      <h3>Three principles we kept coming back to</h3>
+      <div class="cards">
+        <div class="card rv"><b>Start with why</b><p>Ask about the causes before showing results. Every later screen can then explain itself in terms of what the person told us.</p></div>
+        <div class="card rv"><b>Show every skin</b><p>Real skin textures, a full range of tones and photography of women of colour. People trust what they can see themselves in.</p></div>
+        <div class="card rv"><b>Tracking should feel like care</b><p>Each tracker opens with one sentence on why it matters. People keep logging when they know what the log is for.</p></div>
+        <div class="card rv"><b>Experts need context</b><p>A dermatologist, a live event or office hours should start with what the person already shared, not with a blank form.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="research">
+  <div class="wrap">
+    <h2>What we learned before designing</h2>
+    <p>Research came from three places: the founder's own experience and the conversations she'd had with women in her community, published dermatology research, and a look at how existing skincare and telehealth apps handle onboarding, tracking and subscriptions.</p>
+    <div class="cards">
+      <div class="card rv"><b>People don't know their triggers</b><p>Breakouts, redness and dryness get blamed on products, when sleep, stress or diet may play a bigger part.</p><i>Lead with a lifestyle questionnaire, one topic per screen.</i></div>
+      <div class="card rv"><b>Representation builds trust</b><p>If someone never sees skin like hers in the app, she has little reason to trust its advice.</p><i>Use real skin textures and a full range of tones from the first screens.</i></div>
+      <div class="card rv"><b>Logs die without a reason</b><p>Routine and product logs are easy to start and easy to abandon when nothing comes back from them.</p><i>Tie every tracker to a goal, a score or an expiry date.</i></div>
+      <div class="card rv"><b>Visits start from zero</b><p>Patients repeat their history to each new provider, and experts spend their time collecting it.</p><i>Reuse the questionnaire answers in Care and the expert events.</i></div>
+    </div>
+    <div class="sub">
+      <h3>A careful choice: the Fitzpatrick scale</h3>
+      <p>The questionnaire asks for skin tone using the Fitzpatrick scale, because it's the vocabulary dermatologists share. But we knew its limits. It was created in the 1970s to dose UV treatment for psoriasis, and it was built around white skin. Types V and VI were added later. Researchers have found that self-reported types give people with darker skin a narrow range of options that doesn't capture how varied their skin is.</p>
+      <p>So we kept the scale but changed how it's presented. Each type shows a photo of real skin texture instead of a flat colour chip, and the description uses plain words about burning and tanning. The answer is also carried into the Care form, so nobody is asked twice.</p>
+      <figure class="rv"><div class="frame"><picture data-themed="img/p_tone"><source srcset="img/p_tone-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/p_tone.webp" width="1100" height="1200" alt="Fitzpatrick skin tone question next to the Care form that reuses the chosen tone" loading="lazy"></picture></div><figcaption><b>Asked once, used again.</b> The tone picked in the questionnaire comes back in the Care form.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ideas">
+  <div class="wrap">
+    <h2>Brainstorming</h2>
+    <p>We turned the research into "How might we" questions and generated ideas against each one as a team. The useful part wasn't any single idea. It was seeing which ideas kept landing together.</p>
+    <ul>
+      <li>How might we help someone see what's behind a flare-up?</li>
+      <li>How might we make a dermatologist visit start with context, not a blank form?</li>
+      <li>How might we make daily tracking feel worth doing?</li>
+      <li>How might we make sure every woman sees her own skin in the app?</li>
+    </ul>
+    <style>
+    .board{margin-top:28px;background:var(--panel);border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+    .board h4{font-size:12px;color:var(--mute);font-weight:600;margin-bottom:8px}
+    .board ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+    .board li{margin:0;font-size:12px;line-height:16px;padding:7px 9px;border-radius:6px;background:var(--surface);box-shadow:0 1px 0 var(--edge),0 0 0 1px var(--edge2)}
+    .board .y li{background:var(--note)}
+    @media (max-width:480px){.board{grid-template-columns:minmax(0,1fr)}}
+    </style>
+    <figure class="rv">
+      <div class="board" aria-label="Ideas grouped into four themes">
+        <div class="y"><h4>Understand</h4><ul><li>Lifestyle questionnaire</li><li>Skin score</li><li>Photo skin analysis</li><li>Key concerns</li><li>Triggers over time</li></ul></div>
+        <div><h4>Track</h4><ul><li>Skincare goals</li><li>Routine, morning to monthly</li><li>Products and expiry</li><li>Prescriptions</li><li>Progress photos</li><li>Allergies</li><li>Treatments</li></ul></div>
+        <div><h4>Connect</h4><ul><li>Concierge dermatology care</li><li>Office hours with experts</li><li>Live speaker events</li><li>Reminders and alerts</li></ul></div>
+        <div><h4>Learn</h4><ul><li>Skin Health Index articles</li><li>Routines 101</li><li>Meditations</li><li>Advocacy and research</li></ul></div>
+      </div>
+      <figcaption><b>Four themes.</b> The ideas grouped into Understand, Track, Connect and Learn. Those themes became the app's structure.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="structure">
+  <div class="wrap">
+    <h2>Information architecture</h2>
+    <p>Four themes and more than a dozen features had to fit into an iPhone tab bar. Apple's guidance is to use the fewest tabs that still let people get around, and it warns that a tab simply called "Home" tends to be too broad. On iPhone, three to five tabs is the usual range.</p>
+    <p>An earlier tab bar is still in the file, on the screen people see after finishing the questionnaire. It had Home, Profile, Visit, Consult and Notifications. Visit and Consult split one job, getting care, into two tabs named after mechanics rather than needs. And the learning content had no home at all.</p>
+    <figure class="rv"><div class="frame" style="padding:18px 18px 14px"><img src="img/nav_old.webp" width="1560" height="332" alt="Earlier tab bar: Home, Profile, Visit, Consult, Notifications" loading="lazy" style="border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.06)"><p class="small mute" style="text-align:center;margin:8px 0 14px">Before: Home · Profile · Visit · Consult · Notifications</p><img src="img/nav_new.webp" width="1560" height="304" alt="Final tab bar: Home, Programs, Care, Research, Notifications" loading="lazy" style="border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.06)"><p class="small mute" style="text-align:center;margin:8px 0 0">After: Home · Programs · Care · Research · Notifications</p></div><figcaption><b>One tab per need.</b> Visit and Consult merged into Care, and learning got Programs and Research.</figcaption></figure>
+    <p>To stop Home from becoming a junk drawer, we gave it one job: your skin. It shows the latest analysis, then a single "Manage Your Journey" menu that opens all eight trackers. Settings sit behind a gear icon on Home, because people rarely need them.</p>
+    <style>
+    .ia{margin-top:28px;background:var(--panel);border-radius:14px;padding:18px;font-size:12px;line-height:16px}
+    .ia .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+    .ia .tabs>div{background:var(--surface);border-radius:8px;padding:8px;box-shadow:0 0 0 1px var(--edge)}
+    .ia .tabs b{display:block;font-size:12px;margin-bottom:6px}
+    .ia .tabs span{display:block;color:var(--mute);padding:3px 0;border-top:1px solid var(--line)}
+    .ia .home{background:var(--home);box-shadow:0 0 0 1.5px var(--honey)!important}
+    .ia .flows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+    .ia .flows div{border:1px dashed var(--dash);border-radius:8px;padding:8px;color:var(--mute)}
+    .ia .flows b{color:var(--ink);display:block}
+    @media (max-width:520px){.ia .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ia .flows{grid-template-columns:minmax(0,1fr)}}
+    </style>
+    <figure class="rv">
+      <div class="ia" aria-label="App structure">
+        <div class="tabs">
+          <div class="home"><b>Home</b><span>Skin score</span><span>Manage Your Journey: goals, allergies, routine, skin images, prescriptions, products, treatments, questionnaire</span><span>Skin Health Index</span><span>Settings</span></div>
+          <div><b>Programs</b><span>Meditations</span><span>Speaker series</span><span>Office hours</span></div>
+          <div><b>Care</b><span>Concierge care form</span><span>Practitioner network</span></div>
+          <div><b>Research</b><span>Advocacy</span><span>Articles</span></div>
+          <div><b>Notifications</b><span>Messages</span><span>Updates</span></div>
+        </div>
+        <div class="flows"><div><b>Questionnaire</b>11 steps, at sign-up and again from Home</div><div><b>Skin analysis</b>Intro, capture, scan, results</div><div><b>Add forms</b>One pattern for every tracker</div></div>
+      </div>
+      <figcaption><b>Five tabs, three flows.</b> The flows open from many places but always look and work the same way.</figcaption>
+    </figure>
+    <figure class="rv">
+      <div class="vf"><video data-v="tabs" muted loop playsinline preload="none" data-poster="v/tabs" width="550" height="640" aria-label="Switching between the five tabs"></video></div>
+      <figcaption>The five tabs. Each one keeps the same header and spacing.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="wireframes">
+  <div class="wrap">
+    <h2>Wireframes</h2>
+    <p>The wireframes settled the structure of each screen before we thought about style. Three layouts did most of the work: a questionnaire step, the Home feed and a tracker. Every tracker uses the same template: a header with a back arrow, one serif sentence on why the screen matters, a rule, the content, and one primary button at the bottom.</p>
+    <style>
+    .wf{margin-top:28px;background:var(--panel);border-radius:14px;padding:22px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .wf svg{width:100%;height:auto;display:block}
+    .wf p{margin:8px 0 0;text-align:center;font-size:12px;color:var(--mute)}
+    </style>
+    <figure class="rv">
+      <div class="wf" aria-label="Three low-fidelity wireframes">
+        <div><svg viewBox="0 0 150 300" fill="none" stroke="#b9b9b6" stroke-width="1.2"><rect x=".6" y=".6" width="148.8" height="298.8" rx="18" fill="#fff"/><path d="M14 22h18M120 22h16"/><circle cx="24" cy="42" r="8" fill="#e6e6e3" stroke="none"/><rect x="14" y="58" width="100" height="10" rx="2" fill="#d9d9d6" stroke="none"/><rect x="14" y="72" width="80" height="10" rx="2" fill="#d9d9d6" stroke="none"/><rect x="14" y="86" width="60" height="10" rx="2" fill="#d9d9d6" stroke="none"/><path d="M14 106h122" stroke="#888"/><rect x="14" y="116" width="122" height="104" rx="6"/><path d="M22 136h70M22 162h70M22 188h70M22 212h60"/><circle cx="126" cy="136" r="4"/><circle cx="126" cy="162" r="4"/><circle cx="126" cy="188" r="4" fill="#888" stroke="none"/><path d="M22 149h106M22 175h106M22 201h106" stroke="#e2e2df"/><text x="120" y="240" font-size="7" fill="#999" stroke="none">3 of 11</text><rect x="14" y="245" width="122" height="4" rx="2" fill="#e2e2df" stroke="none"/><rect x="14" y="245" width="34" height="4" rx="2" fill="#888" stroke="none"/><rect x="14" y="262" width="122" height="18" rx="9" fill="#555" stroke="none"/></svg><p>Questionnaire step</p></div>
+        <div><svg viewBox="0 0 150 300" fill="none" stroke="#b9b9b6" stroke-width="1.2"><rect x=".6" y=".6" width="148.8" height="298.8" rx="18" fill="#fff"/><rect x=".6" y=".6" width="148.8" height="84" rx="18" fill="#e6e6e3" stroke="none"/><rect x="14" y="30" width="70" height="12" rx="2" fill="#cfcfcc" stroke="none"/><rect x="14" y="48" width="90" height="5" rx="2" fill="#cfcfcc" stroke="none"/><rect x="10" y="94" width="130" height="70" rx="8"/><rect x="18" y="102" width="70" height="7" rx="2" fill="#d9d9d6" stroke="none"/><circle cx="28" cy="126" r="9"/><circle cx="28" cy="150" r="7"/><circle cx="50" cy="150" r="7"/><circle cx="72" cy="150" r="7"/><rect x="20" y="172" width="110" height="14" rx="7" fill="#555" stroke="none"/><rect x="14" y="196" width="80" height="8" rx="2" fill="#d9d9d6" stroke="none"/><rect x="14" y="210" width="122" height="16" rx="4"/><rect x="14" y="236" width="90" height="40" rx="8" fill="#ededea" stroke="none"/><rect x="108" y="236" width="40" height="40" rx="8" fill="#ededea" stroke="none"/><path d="M1 282h148"/><circle cx="20" cy="290" r="3"/><circle cx="48" cy="290" r="3"/><circle cx="75" cy="290" r="3"/><circle cx="102" cy="290" r="3"/><circle cx="130" cy="290" r="3"/></svg><p>Home feed</p></div>
+        <div><svg viewBox="0 0 150 300" fill="none" stroke="#b9b9b6" stroke-width="1.2"><rect x=".6" y=".6" width="148.8" height="298.8" rx="18" fill="#fff"/><rect x=".6" y=".6" width="148.8" height="44" rx="18" fill="#f1f1ef" stroke="none"/><path d="M12 30h10M16 26l-4 4 4 4"/><rect x="46" y="26" width="58" height="8" rx="2" fill="#d9d9d6" stroke="none"/><rect x="14" y="56" width="110" height="9" rx="2" fill="#d9d9d6" stroke="none"/><rect x="14" y="69" width="90" height="9" rx="2" fill="#d9d9d6" stroke="none"/><path d="M14 90h122" stroke="#888"/><path d="M14 108h50"/><path d="M84 108h50" stroke="#e2e2df"/><path d="M14 114h61" stroke="#888" stroke-width="2"/><rect x="14" y="126" width="122" height="40" rx="6"/><circle cx="32" cy="146" r="9"/><path d="M48 140h60M48 150h40"/><rect x="14" y="174" width="122" height="40" rx="6"/><circle cx="32" cy="194" r="9"/><path d="M48 188h60M48 198h40"/><rect x="14" y="250" width="122" height="18" rx="9" fill="#555" stroke="none"/><path d="M1 282h148"/><circle cx="20" cy="290" r="3"/><circle cx="48" cy="290" r="3"/><circle cx="75" cy="290" r="3"/><circle cx="102" cy="290" r="3"/><circle cx="130" cy="290" r="3"/></svg><p>Tracker template</p></div>
+      </div>
+      <figcaption><b>Three layouts, used everywhere.</b> Redrawn for this case study from the shipped screens.</figcaption>
+    </figure>
+    <div class="sub">
+      <h3>Why one topic per question screen</h3>
+      <p>The questionnaire is the longest thing we ask anyone to do, and it comes right after sign-up. Nielsen Norman Group recommends step-by-step wizards for new users and one-off processes, with each step clearly labelled. So each topic gets its own screen, the step count ("3 of 11") sits above the button, and the button names what's coming next: "Next: Skin Tone", "Next: Water Intake", "Next: Diet". People always know how far they've come and what they'll be asked next.</p>
+      <figure class="rv"><div class="vf"><video data-v="questionnaire" muted loop playsinline preload="none" data-poster="v/questionnaire" width="550" height="640" aria-label="Moving through the eleven questionnaire steps"></video></div><figcaption>All eleven steps, from commitment to health concerns.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="visual">
+  <div class="wrap">
+    <h2>Visual design</h2>
+    <p>The brand had a yellow logo and a voice that was warm but grown-up. The product is about skin, so the interface had one job: let the skin and the photography carry the colour.</p>
+    <div class="sub">
+      <h3>Colour: neutral on purpose</h3>
+      <p>The interface uses a grey scale from Gray 50 (#FAFAFA) to Gray 900 (#191919), plus one accent, Honey 300 (#F2D25C). A bright brand colour across the UI would compete with the skin swatches and photos, and could change how a tone looks next to it. Greys don't.</p>
+      <style>
+      .sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+      .sw div i{display:block;height:40px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--edge)}
+      .sw p{margin:6px 0 0;font-size:12px;line-height:16px;color:var(--mute)}.sw p b{display:block;color:var(--ink)}
+      @media (max-width:480px){.sw{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      </style>
+      <div class="sw rv">
+        <div><i style="background:#191919"></i><p><b>Gray 900</b>#191919 · text, buttons</p></div>
+        <div><i style="background:#424242"></i><p><b>Gray 600</b>#424242 · body copy</p></div>
+        <div><i style="background:#787878"></i><p><b>Gray 400</b>#787878 · inactive tabs</p></div>
+        <div><i style="background:#fafafa"></i><p><b>Gray 50</b>#FAFAFA · headers, cards</p></div>
+        <div><i style="background:#f2d25c"></i><p><b>Honey 300</b>#F2D25C · active tab, scores</p></div>
+        <div><i style="background:#c0d3ec"></i><p><b>Hydration</b>key concern</p></div>
+        <div><i style="background:#e1a9a7"></i><p><b>Redness</b>key concern</p></div>
+        <div><i style="background:#aecabf"></i><p><b>Texture</b>key concern</p></div>
+      </div>
+      <p>Honey has a contrast ratio of only 1.36:1 against white, so it's never used for text on white. It marks state instead: the dot under the active tab, the underline on the selected segment, and the fill behind a score, where dark text on honey reaches 12.9:1. Every primary action is a black pill with white text, at 17.6:1. Black was chosen over a coloured button because the photos change from screen to screen and a coloured button would clash with some of them. Black works with all of them.</p>
+      <p>The three key concerns (hydration, redness and texture) each have their own soft colour, so they can be told apart at a glance. Each one always has a text label too, so colour is never the only way to tell them apart.</p>
+    </div>
+    <div class="sub">
+      <h3>Type: an editorial voice, a readable body</h3>
+      <style>
+      .ty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:20px}
+      .ty div{background:var(--panel);border-radius:14px;padding:18px}
+      .ty .a{font:500 30px/1.05 "Roslindale Display",Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+      .ty .b{font:400 17px/1.4 Avenir,"Avenir Next","Nunito Sans",system-ui,sans-serif}
+      .ty p{margin:10px 0 0;font-size:12px;line-height:17px;color:var(--mute)}
+      @media (max-width:480px){.ty{grid-template-columns:minmax(0,1fr)}}
+      </style>
+      <div class="ty rv"><div><div class="a">Keep track of your skin's progress.</div><p><b style="color:var(--ink)">Roslindale Display</b> for headlines and the lead sentence on each screen.</p></div><div><div class="b">Select the shade closest to your skin when not tanned.</div><p><b style="color:var(--ink)">Avenir</b> for labels, answers and body copy, at 14 to 18 px.</p></div></div>
+      <p>Roslindale gives the large headings the feel of a beauty magazine, warm and confident, which suits a product that sits between skincare and health. Avenir does the everyday work. Its open, geometric letters stay clear at small sizes, which matters for answer options, product names and dates. Avenir is also built into iOS, so the body text costs nothing extra to load.</p>
+      <p class="small mute">The samples above use your browser's fallback fonts when Roslindale and Avenir aren't installed.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="testing">
+  <div class="wrap">
+    <h2>Testing competing versions</h2>
+    <p>Where the team disagreed, or where we simply didn't know, we designed more than one version and compared them. That meant clickable prototypes shown to people from our audience, plus side-by-side reviews with the founder and PM. We agreed what "better" meant before looking: can people say what their score means, and do they know what to do next? These rounds were about understanding, so we compared what people said and did rather than collecting statistics.</p>
+    <div class="sub">
+      <h3>Four ways to show a skin score</h3>
+      <p>The skin health tracker went through four versions, and all four are still in the file. A showed the score over time. B added results by date. C led with the latest results card: overall score, then hydration, redness and texture. D added a skin health matrix that compares six concerns at once.</p>
+      <figure class="rv"><div class="vf"><video data-v="trackers" muted loop playsinline preload="none" data-poster="v/trackers" width="550" height="690" style="--ar:550/690" aria-label="The four versions of the skin health tracker"></video></div><figcaption><b>Versions A to D.</b> Each one answers "how is my skin doing?" in a different way.</figcaption></figure>
+      <p>Seeing them side by side made the trade-off clear. A trend line shows direction but not cause. A matrix shows which concern needs attention. The skin analysis results screen we shipped leads with the overall score, then the matrix, then the key concerns, which is the order those questions come up in.</p>
+    </div>
+    <div class="sub">
+      <h3>Two paywalls</h3>
+      <p>The membership is $5.99 a month and renews automatically. Version A was short: what you get, and one button. Version B added the full subscription terms and links to the privacy policy and terms of use under the button. App Review expects the title, length and price of an auto-renewing subscription to be clearly shown, along with working links to the privacy policy and terms of use. The longer version is the one that meets that bar, and stating the cost plainly also fits a health product that asks for trust.</p>
+      <figure class="rv"><div class="frame"><picture data-themed="img/p_paywall"><source srcset="img/p_paywall-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/p_paywall.webp" width="1100" height="1200" alt="Short paywall next to a paywall with full subscription terms" loading="lazy"></picture></div><figcaption><b>Short versus complete.</b> The same offer, with and without the renewal terms and legal links.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="iteration">
+  <div class="wrap">
+    <h2>Iteration</h2>
+    <p>Most of the changes after the first round were about one thing: putting what someone had already told us to use.</p>
+    <ol class="steps rv">
+      <li><i>1</i><div><b>Experts get context first</b><span>Office hours and speaker events now ask people who haven't done the questionnaire to take it first, so the expert gets the context.</span></div></li>
+      <li><i>2</i><div><b>Care has two starting points</b><span>If you've done the questionnaire, the Care form already knows your skin tone. If you haven't, it asks for it right there.</span></div></li>
+      <li><i>3</i><div><b>Answers can change</b><span>Questionnaire responses are saved by date, and each section of a summary has its own edit button. Habits change, so you can update one answer without retaking all eleven steps.</span></div></li>
+      <li><i>4</i><div><b>Expiry dates prompt action</b><span>Products got Current and Expired tabs, and the expired list was revised in a later round. A lock-screen alert tells you when something in your routine has expired.</span></div></li>
+    </ol>
+    <figure class="rv"><div class="vf"><video data-v="programs" muted loop playsinline preload="none" data-poster="v/programs" width="550" height="640" aria-label="Office hours asking for the questionnaire before joining"></video></div><figcaption><b>Context before the conversation.</b> Joining office hours asks for the questionnaire first.</figcaption></figure>
+    <figure class="rv"><div class="frame"><picture data-themed="img/p_care"><source srcset="img/p_care-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/p_care.webp" width="1100" height="1200" alt="Care form with and without questionnaire answers" loading="lazy"></picture></div><figcaption><b>Two starting points.</b> The Care form asks for skin tone only when it doesn't already know it.</figcaption></figure>
+    <figure class="rv"><div class="frame"><picture data-themed="img/p_survey"><source srcset="img/p_survey-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/p_survey.webp" width="1100" height="1200" alt="Questionnaire responses list closed and open" loading="lazy"></picture></div><figcaption><b>Answers by date.</b> Earlier questionnaires stay available to compare and update.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="team">
+  <div class="wrap">
+    <h2>Working together</h2>
+    <p>With two designers, one PM and three developers, the team was small enough that most decisions happened in conversation. A few habits kept it that way.</p>
+    <div class="cards">
+      <div class="card rv"><b>Two designers, one system</b><p>We split the app by area and reviewed each other's screens. Shared parts like the header, the tab bar, the black button, the cards and the add-form layout were built once and reused.</p></div>
+      <div class="card rv"><b>Reviews with the founder and PM</b><p>Each flow was reviewed as a clickable prototype, so feedback was about using it, not about a static picture.</p></div>
+      <div class="card rv"><b>Developers in early</b><p>Developers saw flows before they were final. Patterns that were costly to build were simplified, and new screens reused existing parts.</p></div>
+      <div class="card rv"><b>Options side by side</b><p>When we weren't sure, the versions sat next to each other in the file, like the four trackers and the two paywalls. Decisions were made between real options.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="product">
+  <div class="wrap">
+    <h2>The final product</h2>
+    <p>Here are the main journeys as they appear in the final Figma file.</p>
+    <div class="sub"><h3>Getting started</h3><p>The welcome screen opens on a portrait of a woman of colour. That's the representation principle, shown before a single word. Sign-up asks only for the basics, then offers the questionnaire. People who skip it can take it later from Home.</p>
+      <figure class="rv"><div class="vf"><video data-v="onboarding" muted loop playsinline preload="none" data-poster="v/onboarding" width="550" height="640" aria-label="Welcome, sign-up and the questionnaire prompt"></video></div><figcaption>Welcome, two sign-up steps, then the invitation to the questionnaire.</figcaption></figure></div>
+    <div class="sub"><h3>Home and the trackers</h3><p>"Manage Your Journey" keeps eight trackers one tap from Home without turning them into tabs. Goals connect the other trackers: each goal lists the prescriptions, products, treatments and skin images that go with it.</p>
+      <figure class="rv"><div class="vf"><video data-v="hub" muted loop playsinline preload="none" data-poster="v/hub" width="550" height="640" aria-label="Opening Manage Your Journey and a skincare goal"></video></div><figcaption>From Home to a skincare goal and its second tab.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="progress" muted loop playsinline preload="none" data-poster="v/progress" width="550" height="640" aria-label="Skin progress photos by month"></video></div><figcaption>Progress photos, grouped by month, with a start-to-end scrubber for each.</figcaption></figure></div>
+    <div class="sub"><h3>Skin analysis</h3><p>The photo guide comes before the camera: a clean face, hair back, good light, no smiling. Good results depend on good photos, so the guidance comes first.</p>
+      <figure class="rv"><div class="vf"><video data-v="analysis" muted loop playsinline preload="none" data-poster="v/analysis" width="550" height="640" aria-label="Skin analysis from photo guide to results"></video></div><figcaption>Photo guide, capture, scan and results.</figcaption></figure></div>
+    <div class="sub"><h3>More flows</h3>
+      <figure class="rv"><div class="vf"><video data-v="t_journey" muted loop playsinline preload="none" data-poster="v/t_journey" width="550" height="640" aria-label="Manage Your Journey opening the skin health tracker, allergies and prescriptions"></video></div><figcaption><b>Manage Your Journey.</b> The skin health tracker, allergies, then current and past prescriptions.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="t_routine" muted loop playsinline preload="none" data-poster="v/t_routine" width="550" height="640" aria-label="Scrolling the skincare routine and opening a product"></video></div><figcaption><b>Skincare routine.</b> Morning to monthly, then one product’s details.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="t_goals" muted loop playsinline preload="none" data-poster="v/t_goals" width="550" height="640" aria-label="Adding a goal and a skin image from the goal page"></video></div><figcaption><b>Goals and skin images.</b> From a goal, adding a new goal and then a new skin image.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="t_alerts" muted loop playsinline preload="none" data-poster="v/t_alerts" width="550" height="640" aria-label="Lock-screen alert, notifications and settings"></video></div><figcaption><b>Alerts and settings.</b> An expiry alert on the lock screen, then notifications and settings.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="t_programs" muted loop playsinline preload="none" data-poster="v/t_programs" width="550" height="640" aria-label="Speaker series event and the Care tab"></video></div><figcaption><b>Speaker series and Care.</b> An event from the speaker series, then the Care tab.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="launch">
+  <div class="wrap">
+    <h2>Launch</h2>
+    <p>K'ept Health launched on the App Store in January 2024, in the Medical category, for iPhone. The app is free, and the membership unlocks unlimited skin analysis scans and tracking.</p>
+    <style>.tl{margin-top:20px;border-top:1px solid var(--line)}.tl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}.tl b{font-weight:450;color:var(--mute)}</style>
+    <div class="tl rv"><div><b>January 2024</b><span>Launched on the App Store</span></div></div>
+  </div>
+</section>
+
+<section class="band" id="learnings" style="padding-bottom:120px">
+  <div class="wrap">
+    <h2>What I learned</h2>
+    <div class="lessons">
+      <div class="sub rv" style="margin-top:28px"><h3>Inclusion is a design input, not a theme</h3><p>Designing for women of colour first changed real decisions: the photos, the tone swatches, which dermatologists people are connected with. It wasn't a layer added at the end.</p></div>
+      <div class="sub rv" style="margin-top:40px"><h3>Ask once, use everywhere</h3><p>The questionnaire is only worth its length if its answers come back later. Reusing them in Care, events and the summary made the effort pay off for users.</p></div>
+      <div class="sub rv" style="margin-top:40px"><h3>Keep competing versions visible</h3><p>Leaving the four trackers and two paywalls side by side in the file kept discussions about what each version helps people understand, rather than about taste.</p></div>
+      <div class="sub rv" style="margin-top:40px"><h3>Systems need upkeep too</h3><p>When I audited the Figma file later, I found screens drawn at five different widths, three different status bars, and prototype links that had lost their destinations. None of that reached users, but it slows down every handoff. Next time I'd lock a single frame size and make the tab bar and status bar components from the first day.</p></div>
+    </div>
+  </div>
+</section>
+
+
+<script>
+{
+document.documentElement.classList.add('js');
+const $$=s=>[...document.querySelectorAll(s)];
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// reveal on scroll
+const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});
+$$('.rv').forEach(el=>ro.observe(el));
+// light / dark: follows the system setting (or <html data-theme>), no visible control
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':mq.matches};
+const suf=()=>isDark()?'-dark':'';
+const vsrc=v=>'v/'+v.dataset.v+suf()+'.mp4';
+$$('video[data-v]').forEach(v=>v.poster=v.dataset.poster+suf()+'.webp');
+const applyTheme=()=>{
+  $$('video[data-v]').forEach(v=>{v.poster=v.dataset.poster+suf()+'.webp';
+    if(v.src&&!v.src.endsWith(vsrc(v))){const t=v.currentTime,playing=!v.paused;v.src=vsrc(v);v.load();
+      v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}if(playing){const p=v.play();p&&p.catch(()=>{})}},{once:true})}});
+  $$('picture[data-themed]').forEach(p=>{const s=p.querySelector('source'),i=p.querySelector('img'),b=p.dataset.themed;
+    const t=document.documentElement.dataset.theme;
+    if(t){s.media=t==='dark'?'all':'not all'}else s.media='(prefers-color-scheme: dark)'});
+};
+mq.addEventListener?mq.addEventListener('change',applyTheme):mq.addListener(applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+applyTheme();
+// videos: load well before they reach the screen, play the moment they appear
+const load=v=>{if(!v.src){v.preload='auto';v.src=vsrc(v);v.load()}};
+const vl=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){load(e.target);vl.unobserve(e.target)}}),{rootMargin:'1600px 0px'});
+const vo=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
+  if(e.isIntersecting){load(v);const p=v.play();p&&p.catch(()=>{})}else v.pause()}),{rootMargin:'80px 0px',threshold:0});
+{const h=document.querySelector('video[data-v=hero]');if(h)load(h)}
+$$('video[data-v]').forEach(v=>{if(rm){v.controls=true;v.src=vsrc(v);v.preload='none'}else{vl.observe(v);vo.observe(v)}});
+// section list
+const links=$$('.toc a');
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+$$('section[id]').forEach(s=>so.observe(s));
+}
+</script>
+</body>
+</html>

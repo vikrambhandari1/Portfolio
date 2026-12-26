@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Braided case study</title>
+<meta name="claude:search" content="A long-form product design case study of Braided, a secure AI chat workspace where business teams use several AI models, share prompts and projects, and track usage. It follows a year of work from the first audit through research, principles, information architecture, wireframes, a rounded visual system in light and dark mode, testing, iteration and release, with looping laptop and phone videos of each flow.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fdfdfc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light;--bg:#fdfdfc;--ink:#111;--mute:#666;--line:rgba(0,0,0,.09);--panel:#f2f2f0;--chip:rgba(0,0,0,.05);--honey:#f2d25c;--col:550px;--rule:#ececea;--surface:#fff;--note:#fdf3c8;--home:#fff9df;--edge:rgba(0,0,0,.06);--edge2:rgba(0,0,0,.05);--dash:rgba(0,0,0,.2);--uline:rgba(0,0,0,.2);--on-ink:#fff;--wf-bg:#fff;--wf-1:#e6e6e3;--wf-2:#d9d9d6;--wf-3:#cfcfcc;--wf-4:#f1f1ef;--wf-s:#b9b9b6;--wf-k:#888;--wf-btn:#555}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0f;--ink:#ececea;--mute:#9b9b98;--line:rgba(255,255,255,.1);--panel:#1a1a1b;--chip:rgba(255,255,255,.06);--rule:#2a2a2b;--surface:#242425;--note:#3a3320;--home:#2d2919;--edge:rgba(255,255,255,.08);--edge2:rgba(255,255,255,.06);--dash:rgba(255,255,255,.22);--uline:rgba(255,255,255,.28);--on-ink:#0e0e0f;--wf-bg:#242425;--wf-1:#3a3a3b;--wf-2:#444446;--wf-3:#4d4d4f;--wf-4:#2f2f30;--wf-s:#5c5c5e;--wf-k:#8a8a88;--wf-btn:#8a8a88}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e0f;--ink:#ececea;--mute:#9b9b98;--line:rgba(255,255,255,.1);--panel:#1a1a1b;--chip:rgba(255,255,255,.06);--rule:#2a2a2b;--surface:#242425;--note:#3a3320;--home:#2d2919;--edge:rgba(255,255,255,.08);--edge2:rgba(255,255,255,.06);--dash:rgba(255,255,255,.22);--uline:rgba(255,255,255,.28);--on-ink:#0e0e0f;--wf-bg:#242425;--wf-1:#3a3a3b;--wf-2:#444446;--wf-3:#4d4d4f;--wf-4:#2f2f30;--wf-s:#5c5c5e;--wf-k:#8a8a88;--wf-btn:#8a8a88}}
+body{transition:background-color .3s,color .3s}
+.wf svg [fill="#fff"]{fill:var(--wf-bg)}.wf svg [fill="#e6e6e3"]{fill:var(--wf-1)}.wf svg [fill="#d9d9d6"]{fill:var(--wf-2)}.wf svg [fill="#cfcfcc"]{fill:var(--wf-3)}.wf svg [fill="#f1f1ef"]{fill:var(--wf-4)}.wf svg[stroke="#b9b9b6"]{stroke:var(--wf-s)}.wf svg [stroke="#b9b9b6"]{stroke:var(--wf-s)}.wf svg [stroke="#888"]{stroke:var(--wf-k)}.wf svg [fill="#888"]{fill:var(--wf-k)}.wf svg [fill="#555"]{fill:var(--wf-btn)}.wf svg [fill="#999"]{fill:var(--wf-k)}.wf svg [stroke="#e2e2df"]{stroke:var(--wf-1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:40px}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 14px/21px Inter,system-ui,-apple-system,sans-serif;letter-spacing:-.006em;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--ink);text-decoration-color:var(--uline);text-underline-offset:3px}
+img,video{display:block;max-width:100%;height:auto}
+h1,h2,h3,h4{font-size:14px;line-height:21px;font-weight:600;margin:0;letter-spacing:-.01em}
+p,ul,ol{margin:16px 0 0}ul,ol{padding-left:18px}li+li{margin-top:6px}li::marker{color:var(--mute)}
+b,strong{font-weight:600}.mute{color:var(--mute)}.small{font-size:13px;line-height:19px}
+sup{font-size:10px;line-height:0}sup a{text-decoration:none;color:var(--mute);padding:0 1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<style>
+.band{padding:0 16px;margin-top:112px}.band.hero{margin-top:0;padding-top:72px}
+.wrap{max-width:var(--col);margin-inline:auto}
+.titlerow{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.meta dt{font-size:12px;color:var(--mute)}.meta dd{margin:2px 0 0}
+@media (max-width:560px){.meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+figure{margin:32px 0 0}
+.vf,.frame{background:var(--panel);border-radius:14px;overflow:hidden}
+.vf video{width:100%;aspect-ratio:var(--ar,550/640);object-fit:cover;background:var(--panel)}
+.frame{padding:16px}.frame img{width:100%}picture{display:block}
+figcaption{font-size:12px;line-height:18px;color:var(--mute);text-align:center;margin-top:10px;padding-inline:8px}
+figcaption b{color:var(--ink);font-weight:600}
+.toc{position:fixed;top:72px;left:max(24px,calc(50vw - 275px - 220px));width:160px;z-index:10;display:grid;gap:2px}
+.toc a{font-size:13px;text-decoration:none;color:var(--mute);padding:3px 0;transition:color .2s}
+.toc a.on,.toc a:hover{color:var(--ink)}
+@media (max-width:1040px){.toc{display:none}}
+section h2{display:flex;align-items:center;gap:10px;font-size:17px;line-height:24px;letter-spacing:-.015em}
+section h2::after{content:"";flex:1;height:1px;background:var(--rule)}
+section h2+p,section h2+div{margin-top:16px}
+.sub{margin-top:64px}
+.sub>h3{display:flex;align-items:center;gap:8px}
+.sub>h3::before{content:"";width:14px;height:1.5px;border-radius:1px;background:var(--ink);flex:none}
+.sub>h3+*{margin-top:12px}
+.tldr>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.tldr>div:first-child{padding-top:4px}.tldr>div:last-child{border-bottom:0}
+.tldr b{font-weight:450;color:var(--mute)}.tldr p{margin:0}
+@media (max-width:560px){.tldr>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.callout{margin-top:28px;padding:18px 20px;background:var(--panel);border-radius:14px}
+.callout b{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.card{background:var(--panel);border-radius:14px;padding:18px 18px 16px}
+.card b{display:block;font-size:13px;line-height:18px}.card p{margin:4px 0 0;font-size:13px;line-height:19px;color:var(--mute)}
+.card i{font-style:normal;display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:18px;color:var(--ink)}
+@media (max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--line);margin:0}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:11px;font-weight:600;margin-top:1px}
+.steps b{display:block}.steps span{color:var(--mute)}
+.quote{margin:40px 0 0;padding-left:16px;border-left:2px solid var(--ink);font-weight:600;font-size:15px;line-height:23px}
+.quote p{margin:6px 0 0;font-weight:450;font-size:13px;color:var(--mute)}
+.rv{opacity:1}.js .rv{opacity:0;transform:translateY(14px)}.js .rv.in{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.board{margin-top:28px;background:var(--panel);border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+.board h4{font-size:12px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.board ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.board li{margin:0;font-size:12px;line-height:16px;padding:7px 9px;border-radius:99px;background:var(--surface);box-shadow:0 1px 0 var(--edge),0 0 0 1px var(--edge2)}
+.board .y li{background:var(--note)}
+@media (max-width:480px){.board{grid-template-columns:minmax(0,1fr)}}
+.ia{margin-top:28px;background:var(--panel);border-radius:14px;padding:18px;font-size:12px;line-height:16px}
+.ia .cols{display:grid;grid-template-columns:1.1fr 1.4fr 1.2fr;gap:6px}
+.ia .cols>div{background:var(--surface);border-radius:12px;padding:9px;box-shadow:0 0 0 1px var(--edge)}
+.ia .cols b{display:block;font-size:12px;margin-bottom:6px}
+.ia .cols span{display:block;color:var(--mute);padding:4px 0;border-top:1px solid var(--line)}
+.ia .tree span.l2{padding-left:12px}.ia .tree span.l3{padding-left:24px}
+.ia .on{box-shadow:0 0 0 1.5px var(--brand)!important}
+.ia .flows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.ia .flows div{border:1px dashed var(--dash);border-radius:12px;padding:8px;color:var(--mute)}
+.ia .flows b{color:var(--ink);display:block}
+@media (max-width:520px){.ia .cols{grid-template-columns:minmax(0,1fr)}.ia .flows{grid-template-columns:minmax(0,1fr)}}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.sw div i{display:block;height:40px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--edge)}
+.sw p{margin:6px 0 0;font-size:12px;line-height:16px;color:var(--mute)}.sw p b{display:block;color:var(--ink)}
+@media (max-width:480px){.sw{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:20px}
+.ty div{background:var(--panel);border-radius:14px;padding:18px}
+.ty .a{font:500 24px/1.15 "SF Pro Display",-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.ty .b{font:400 14px/1.55 "SF Pro Text",-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}
+.ty p{margin:10px 0 0;font-size:12px;line-height:17px;color:var(--mute)}
+@media (max-width:480px){.ty{grid-template-columns:minmax(0,1fr)}}
+.shape{margin-top:20px;background:var(--panel);border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.shape div{text-align:center;font-size:12px;color:var(--mute)}
+.shape i{display:block;margin:0 auto 10px;background:var(--surface);box-shadow:0 0 0 1px var(--edge)}
+.shape .p{width:100%;height:36px;border-radius:99px}.shape .c{width:100%;height:76px;border-radius:20px}.shape .s{width:36px;height:36px;border-radius:12px}
+.shape b{display:block;color:var(--ink);font-weight:600}
+.tl{margin-top:20px;border-top:1px solid var(--line)}.tl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}.tl b{font-weight:450;color:var(--mute)}
+:root{--brand:#ff7300}
+</style>
+
+<style>
+.hero .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--mute)}
+.hero .brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;font-size:13px}
+.hero .brand img{width:18px;height:auto}
+.hero .brand span{color:var(--mute);font-weight:450}
+.hero h1.big{margin-top:28px;font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.028em;text-wrap:balance}
+.hero h1.big em{font-style:normal;background:linear-gradient(90deg,#ff7300,#c4652a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{margin-top:16px;font-size:15px;line-height:24px;color:var(--mute);text-wrap:pretty}
+.hero .lead b{color:var(--ink);font-weight:500}
+.hero .stage{position:relative;margin-top:36px}
+.hero .stage::before{content:"";position:absolute;inset:-40px -60px -30px;z-index:-1;pointer-events:none;background:radial-gradient(60% 55% at 50% 45%,rgba(255,115,0,.16),rgba(255,115,0,0) 70%);filter:blur(8px)}
+.hero .stage .vf{box-shadow:0 1px 0 var(--edge),0 24px 60px -30px rgba(0,0,0,.35)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:14px 10px 14px 0}.stats div+div{padding-left:12px;border-left:1px solid var(--line)}
+.stats b{display:block;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:12px;line-height:16px;color:var(--mute);margin-top:2px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){padding-left:0;border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.jump a{font-size:12.5px;line-height:16px;text-decoration:none;padding:8px 13px;border-radius:99px;background:var(--panel);color:var(--ink);transition:background .2s,transform .2s}
+.jump a:hover{background:var(--chip);transform:translateY(-1px)}
+.jump a.go{background:var(--ink);color:var(--on-ink)}
+.jump a.go:hover{background:var(--ink);opacity:.88}
+.hi{animation:hiIn .9s cubic-bezier(.2,.8,.2,1) both}
+.hi:nth-child(2){animation-delay:.08s}.hi:nth-child(3){animation-delay:.16s}.hi:nth-child(4){animation-delay:.26s}.hi:nth-child(5){animation-delay:.36s}.hi:nth-child(6){animation-delay:.46s}.hi:nth-child(7){animation-delay:.54s}
+@keyframes hiIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero .meta{margin-top:20px;border-top:0;padding-top:0}
+</style>
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow hi"><span class="brand"><img src="img/mark.png" width="79" height="96" alt="">Braided <span>· Product design case study</span></span><span>17 min read</span></div>
+    <h1 class="big hi">Making a secure AI workspace feel as <em>easy as the chat app</em> people already love.</h1>
+    <p class="lead hi">Teams kept leaving Braided for ChatGPT, even though Braided was the safe choice. Over a year, I helped rebuild it so <b>reading an answer, sharing a project and seeing what AI costs</b> each have an obvious place, on desktop and phone, in light and dark mode.</p>
+    <div class="stage hi">
+      <div class="vf"><video data-v="hero" muted loop playsinline autoplay preload="auto" data-poster="v/hero" width="550" height="392" style="--ar:550/392" aria-label="Choosing a model, turning on smart tools and sending a question in Braided"></video></div>
+    </div>
+    <div class="stats hi">
+      <div><b>~170</b><span>screens in the final file</span></div>
+      <div><b>2 × 2</b><span>desktop and phone, light and dark</span></div>
+      <div><b>4 jobs</b><span>ask, organise, share, oversee, on one screen</span></div>
+      <div><b>Oct 2025</b><span>new interface live in production</span></div>
+    </div>
+    <dl class="meta hi">
+      <div><dt>My role</dt><dd>Product designer</dd></div>
+      <div><dt>Team</dt><dd>2 designers, 5 developers, 1 PM</dd></div>
+      <div><dt>Timeline</dt><dd>About 1 year</dd></div>
+      <div><dt>Platform</dt><dd>Web app, desktop and mobile</dd></div>
+      <div><dt>Status</dt><dd>Live in production</dd></div>
+    </dl>
+    <div class="jump hi"><a class="go" href="#overview">Start reading ↓</a><a href="#research">Research</a><a href="#structure">Information architecture</a><a href="#visual">Visual system</a><a href="#product">Final product</a></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#overview">Overview</a><a href="#context">Context</a><a href="#kickoff">Kickoff</a><a href="#research">Research</a><a href="#ideas">Brainstorming</a><a href="#structure">Structure</a><a href="#wireframes">Wireframes</a><a href="#visual">Visual design</a><a href="#testing">Testing</a><a href="#iteration">Iteration</a><a href="#team">Working together</a><a href="#product">Final product</a><a href="#launch">Launch</a><a href="#learnings">Learnings</a>
+</nav>
+
+<section class="band" id="overview">
+  <div class="wrap">
+    <h2>The short version</h2>
+    <div class="tldr rv">
+      <div><b>The problem</b><p>Teams wanted to use AI at work, but leaders had no way to see where company data went when people used public chatbots. Braided's first version gave teams a safer place to work, but people kept going back to ChatGPT. Answers were hard to read, the sidebar crowded the screen, and nobody could tell what was shared or what anything cost.</p></div>
+      <div><b>What we did</b><p>We rebuilt the interface around one idea: it should feel as familiar as the chat tools people already use, and add the things a team needs. Work lives in projects and topics. The answer gets most of the screen. Model choice, smart tools and files sit next to the question, sharing has clear roles, and usage has its own dashboard. One rounded visual system covers desktop and phone, in light and dark.</p></div>
+      <div><b>The result</b><p>The new interface went to production in October 2025, and we kept improving it in regular releases after that. The Figma file now holds about 170 screens across desktop and mobile in both themes, organised into named sections.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="context">
+  <div class="wrap">
+    <h2>Why Braided exists</h2>
+    <p>Braided was started by a team at M&amp;S Consulting with a clear mission: make enterprise-grade AI usable, shareable and secure. Teams wanted AI, but nobody wanted company data spread across personal chatbot accounts. The product's promise is simple: the leading models and tools in one governed workspace, with security, oversight and support handled for you, so teams don't have to choose between being productive and being safe.</p>
+    <p>That promise only works if people actually choose Braided over the tool already open in their browser. That set the brief for the design.</p>
+    <div class="cards">
+      <div class="card rv"><b>The bar is the tool people already use</b><p>People spend their working day in consumer chat apps. Anything that reads or types worse gets abandoned, however secure it is.</p><i>So the layout, shortcuts and reading experience had to be at least as good as ChatGPT's.</i></div>
+      <div class="card rv"><b>Teams don't work alone</b><p>Most AI tools are built for one person at a time. Business work happens in teams, around clients and projects, with prompts worth reusing.</p><i>So the product is organised around shared projects, not a private chat list.</i></div>
+      <div class="card rv"><b>Leaders need visibility</b><p>Whoever pays for AI needs to see who is using which model and what it costs, without reading anyone's conversations.</p><i>So usage became a first-class screen, separate from the chat.</i></div>
+      <div class="card rv"><b>Models change monthly</b><p>New models arrive and old ones are retired every few weeks. The interface can't depend on any one of them.</p><i>So model choice is one compact control that can grow or shrink.</i></div>
+    </div>
+    <div class="quote rv">“The design and UX is everything here.”<p>An executive sponsor, comparing an early Braided answer with the same answer in ChatGPT.</p></div>
+  </div>
+</section>
+
+<section class="band" id="kickoff">
+  <div class="wrap">
+    <h2>Starting with the team</h2>
+    <p>The first conversations were with the company's leadership, the PM, the other designer and the developers. Before redrawing anything, we agreed on who we were designing for, what had to be true on day one, and what would limit us.</p>
+    <ol class="steps rv">
+      <li><i>1</i><div><b>Who it's for</b><span>Everyday business users first: consultants, analysts, people in legal and finance. Not AI enthusiasts. Admins and leaders second, for sharing, access and cost.</span></div></li>
+      <li><i>2</i><div><b>What has to be true first</b><span>Asking and reading must feel at least as good as in ChatGPT. Projects and sharing must be obvious. Usage must be visible without nagging people in the middle of their work.</span></div></li>
+      <li><i>3</i><div><b>What limits us</b><span>A web app that has to work on laptops and phones, with no native app. Enterprise security rules about data, access and retention. A model list that changes every month. And five developers shipping in regular releases, so new screens had to reuse existing patterns.</span></div></li>
+    </ol>
+    <div class="sub">
+      <h3>Five principles we kept coming back to</h3>
+      <div class="cards">
+        <div class="card rv"><b>Familiar first</b><p>History on the left, the question at the bottom, the model at the top. People shouldn't have to learn a new chat app to use a safer one.</p></div>
+        <div class="card rv"><b>Reading is the job</b><p>People spend more time reading answers than writing questions. Type, spacing and line length are decided for the answer first.</p></div>
+        <div class="card rv"><b>Work lives in projects</b><p>Every conversation belongs to a project, so it can be found, shared and counted later.</p></div>
+        <div class="card rv"><b>Quiet until needed</b><p>Copy, edit, hide, delete and feedback appear on hover or tap. The screen at rest shows only the conversation.</p></div>
+        <div class="card rv"><b>Show the cost in one place</b><p>Token usage has its own dashboard and doesn't follow people around the chat.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="research">
+  <div class="wrap">
+    <h2>What we learned before designing</h2>
+    <p>Research came from four places: an audit of the existing interface, feedback from the people already using Braided inside the company (often as short screen recordings), a close look at how the leading chat apps lay out the same tasks, and the engineering team's view of what the platform could and couldn't do.</p>
+    <div class="sub">
+      <h3>The audit</h3>
+      <p>The first pass at the existing interface found five problems, and every one of them was about reading and writing, not about features.</p>
+      <ol class="steps rv">
+        <li><i>1</i><div><b>The question area</b><span>Controls were crowded together, and hide, show and the user icon sat where people didn't expect them.</span></div></li>
+        <li><i>2</i><div><b>The answer</b><span>Paragraphs and sub-points ran into each other, so long answers looked like a wall of text.</span></div></li>
+        <li><i>3</i><div><b>Hierarchy</b><span>Headings, lists and body text looked almost the same, so the key points didn't stand out.</span></div></li>
+        <li><i>4</i><div><b>Line length</b><span>On wide screens lines ran too long, and the eye lost its place moving from the end of one line to the start of the next.</span></div></li>
+        <li><i>5</i><div><b>The input</b><span>The message box looked like a form field rather than the main thing on the screen.</span></div></li>
+      </ol>
+    </div>
+    <div class="sub">
+      <h3>What users told us</h3>
+      <div class="cards">
+        <div class="card rv"><b>“I keep going back to ChatGPT”</b><p>The same answer was easier to read in ChatGPT because of formatting alone.</p><i>Answer typography, spacing and tables became the first design task.</i></div>
+        <div class="card rv"><b>The sidebar ate the screen</b><p>On phones the left panel took too much vertical space, and its fonts ignored the phone's own settings.</p><i>A compact, collapsible sidebar with projects that open and close.</i></div>
+        <div class="card rv"><b>“Which of my projects are shared?”</b><p>People couldn't tell at a glance what was shared, or with whom, without opening the share menu.</p><i>Share settings with clear roles, and shared state shown in the list.</i></div>
+        <div class="card rv"><b>Tables were cut off</b><p>Wide answers were clipped, and the reading column felt narrower than in other chat apps.</p><i>A wider answer column, and tables that fit.</i></div>
+      </div>
+    </div>
+    <div class="sub">
+      <h3>A deliberate choice: ChatGPT as the baseline</h3>
+      <p>We agreed to use ChatGPT as the baseline for the layout, and to agree on it with leadership before building, to avoid rework. That wasn't a lack of ambition. Jakob's Law says people spend most of their time in other products and expect yours to work the same way. Braided's difference is security, models and teamwork, not where the send button lives.</p>
+      <p>So the familiar parts stay familiar: history on the left, the composer at the bottom centre, the model name at the top left, Enter to send and Shift+Enter for a new line, on desktop and on phones. Our design effort went into the parts no consumer app has: projects, sharing, smart tools and usage.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ideas">
+  <div class="wrap">
+    <h2>Brainstorming</h2>
+    <p>We turned the research into "How might we" questions and grouped the ideas against each one with the PM and developers. The point was to see which ideas kept landing together.</p>
+    <ul>
+      <li>How might we make Braided as easy to read as the tool people already use?</li>
+      <li>How might we keep a team's AI work together, around the client or project it belongs to?</li>
+      <li>How might we add tools and files to a question without cluttering the screen?</li>
+      <li>How might we show cost and access without slowing anyone down?</li>
+    </ul>
+    <figure class="rv">
+      <div class="board" aria-label="Ideas grouped into four themes">
+        <div class="y"><h4>Ask</h4><ul><li>Model picker</li><li>Reasoning level</li><li>Smart tools</li><li>Web search</li><li>Idea analysis</li><li>File upload</li><li>Voice</li></ul></div>
+        <div><h4>Organise</h4><ul><li>Projects</li><li>Auto-named topics</li><li>Search</li><li>Rename</li><li>Delete for me or everyone</li><li>Hide all</li></ul></div>
+        <div><h4>Share</h4><ul><li>Project sharing</li><li>View or edit roles</li><li>Prompt sharing</li><li>Copy link</li><li>Shared indicator</li></ul></div>
+        <div><h4>Oversee</h4><ul><li>Token dashboard</li><li>By project and topic</li><li>Today and this week</li><li>Feedback on answers</li><li>FAQ</li></ul></div>
+      </div>
+      <figcaption><b>Four themes.</b> Ask, Organise, Share and Oversee became the structure of the screen.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="structure">
+  <div class="wrap">
+    <h2>Information architecture</h2>
+    <p>The four themes map onto four parts of one screen. Ask lives in the composer, Organise in the sidebar, Share in each project's menu, and Oversee behind the profile menu. Nothing important is more than two clicks away, and the chat itself never has to share space with management screens.</p>
+    <figure class="rv">
+      <div class="ia" aria-label="Screen structure">
+        <div class="cols">
+          <div class="tree"><b>Sidebar · Organise</b><span>Search</span><span>Projects</span><span class="l2">Digital Strategy</span><span class="l3">Topics, named after the first answer</span><span class="l2">Legal Case Review</span><span>Profile and settings</span></div>
+          <div class="on"><b>Conversation</b><span>Header: model and reasoning level, View all or Hide all</span><span>Questions, with copy, edit, hide and delete on hover</span><span>Answers, with copy, like, dislike and share</span><span>Composer · Ask: attach, smart tools, send, voice</span></div>
+          <div><b>Menus</b><span>Project: New chat, Rename, Share, Delete</span><span>Smart tools: Braided agent, Web search, Idea analysis</span><span>Profile: Token consumed, FAQ, Dark mode, Log out</span></div>
+        </div>
+        <div class="flows"><div><b>Share settings</b>Invite, roles, copy link</div><div><b>Usage</b>Projects, topics, today and this week</div><div><b>Voice</b>Talk to the assistant</div></div>
+      </div>
+      <figcaption><b>One screen, four jobs.</b> Management screens open as dialogs on top of the chat, so you never lose your place.</figcaption>
+    </figure>
+    <div class="sub">
+      <h3>Why projects, and why topics name themselves</h3>
+      <p>A flat list of chats works for one person. It falls apart for a team working across several clients. So every conversation belongs to a project, and a project holds topics. Projects can be shared and counted, and topics keep one thread of work together.</p>
+      <p>Nobody wants to name a chat before they've asked anything. So a new project opens with a default topic, and the topic's name is written after the first answer comes back, when there's enough context to name it well. Projects open and close like an accordion, so the sidebar stays short even with a dozen projects.</p>
+      <figure class="rv"><div class="vf"><video data-v="projects" muted loop playsinline preload="none" data-poster="v/projects" width="550" height="392" style="--ar:550/392" aria-label="Opening a project menu and creating a new project"></video></div><figcaption><b>Projects.</b> The project menu, then a new project from the plus button.</figcaption></figure>
+    </div>
+    <div class="sub">
+      <h3>Search that knows what matters</h3>
+      <p>Search ranks matches in project names first, then topic names, then the text of conversations, and highlights the matching words. People usually remember the project before they remember a phrase.</p>
+      <figure class="rv"><div class="vf"><video data-v="m_nav" muted loop playsinline preload="none" data-poster="v/m_nav" width="550" height="640" aria-label="The sidebar on a phone: topic menu, delete topic, then search"></video></div><figcaption><b>The sidebar on a phone.</b> A topic's menu, the delete confirmation, then search.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="wireframes">
+  <div class="wrap">
+    <h2>Wireframes</h2>
+    <p>The wireframes settled the structure before any styling. On desktop we tested three ways of starting work: a large "Create New Project" button, search first, and search plus a quiet "+" next to Projects. The final design kept the last one. A big button asks people to organise before they've done anything, and most of the time they just want to ask.</p>
+    <figure class="rv"><div class="frame"><picture data-themed="img/wire_desktop"><source srcset="img/wire_desktop-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/wire_desktop.webp" width="1100" height="355" alt="Two desktop wireframes: one with a Create New Project button, one with search and a plus next to Projects" loading="lazy"></picture></div><figcaption><b>Two ways to start.</b> A big project button, and the quieter search plus "+" that we kept.</figcaption></figure>
+    <div class="sub">
+      <h3>The first mobile pass</h3>
+      <p>Early mobile screens put suggestion chips above the composer: "Create visuals", "Brainstorm", "Latest news". They come from consumer apps and didn't fit this audience. People arrive with a task of their own, the chips ran off the edge of the screen, and they pushed the composer up. In the final design the home screen is a greeting, the logo and the composer. Tools moved into the composer itself, where they apply to the question being written.</p>
+      <figure class="rv"><div class="frame"><picture data-themed="img/wire_mobile"><source srcset="img/wire_mobile-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/wire_mobile.webp" width="1100" height="585" alt="Two mobile wireframes and two early dark mobile screens with suggestion chips" loading="lazy"></picture></div><figcaption><b>Mobile wireframes and the first dark screens.</b> The suggestion chips didn't survive.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="visual">
+  <div class="wrap">
+    <h2>Visual design</h2>
+    <p>Answers are long, and people read them for hours. So the interface gets out of the way. Neutral surfaces, one brand colour used sparingly, and a single shape language across every control.</p>
+    <div class="sub">
+      <h3>Colour: neutral, with one warm accent</h3>
+      <div class="sw rv">
+        <div><i style="background:#111114"></i><p><b>Ink 950</b>#111114 · dark sidebar</p></div>
+        <div><i style="background:#161618"></i><p><b>Ink 900</b>#161618 · dark canvas</p></div>
+        <div><i style="background:#282828"></i><p><b>Ink 800</b>#282828 · dark menus, bubbles</p></div>
+        <div><i style="background:#f8f7f6"></i><p><b>Paper</b>#F8F7F6 · light canvas</p></div>
+        <div><i style="background:#ff7300"></i><p><b>Braided orange</b>#FF7300 · logo only</p></div>
+        <div><i style="background:#ac6932"></i><p><b>Copper</b>#AC6932 · active tools, usage</p></div>
+        <div><i style="background:#0d99ff"></i><p><b>Action blue</b>#0D99FF · Invite, light mode</p></div>
+        <div><i style="background:#ffffff"></i><p><b>White</b>#FFFFFF · light panels</p></div>
+      </div>
+      <p>The brand orange is loud, and it stays in the logo. Inside the product, a muted copper marks state: a smart tool that's switched on, the used part of the token ring, a link in the usage list. A brighter colour across the interface would compete with the answer, which is the thing people came to read.</p>
+      <p>Dark mode isn't light mode inverted. Shadows barely show on dark backgrounds, so depth comes from lightness instead. The sidebar is the darkest layer, the canvas is one step lighter, and menus and message bubbles are lighter again, so whatever is closer to you is brighter. Light mode does the reverse with a warm paper canvas and white panels, which is easier on the eyes than pure white for long reading.</p>
+    </div>
+    <div class="sub">
+      <h3>Type: the system font, tuned for reading</h3>
+      <div class="ty rv"><div><div class="a">How can I assist you today?</div><p><b style="color:var(--ink)">SF Pro Display</b>, 24 px, for the greeting and screen titles.</p></div><div><div class="b">Fintech is increasingly using AI not just for simple automation but for more advanced decision-making.</div><p><b style="color:var(--ink)">SF Pro Text</b>, 13 to 16 px, for answers, the sidebar and controls.</p></div></div>
+      <p>Leadership asked for SF Pro in the sidebar and the chat. It's the system font on Apple devices, which makes a web app feel at home there, and it's very readable at small sizes. Almost the whole interface uses six sizes between 11 and 16 px. Answers get extra line height and paragraph spacing, headings get weight rather than size, and the reading column has a maximum width, so lines don't stretch across a wide monitor.</p>
+      <p class="small mute">The samples above use your browser's fallback font when SF Pro isn't installed.</p>
+    </div>
+    <div class="sub">
+      <h3>Shape and icons: one rounded system</h3>
+      <div class="shape rv"><div><i class="p"></i><b>Pill</b>Buttons, inputs, chips</div><div><i class="c"></i><b>20 px</b>Cards, menus, dialogs, composer</div><div><i class="s"></i><b>12 px</b>Small items, file icons</div></div>
+      <p>A late audit of the Figma file found more than ten different corner radii and three icon styles mixed on the same screens. We settled on three radii and one rule: anything you press or type into is a pill, anything that holds content is rounded at 20 px, and small items use 12 px. The same rule applies on desktop and phone, in both themes. Icons come from one outline set with rounded line ends, and every icon sits centred in its button.</p>
+      <figure class="rv"><div class="frame"><picture data-themed="img/model"><source srcset="img/model-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/model.webp" width="1100" height="461" alt="The model picker open over the sidebar" loading="lazy"></picture></div><figcaption><b>The model picker.</b> Pill rows inside a 20 px menu. In dark mode each model also offers a reasoning level.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="testing">
+  <div class="wrap">
+    <h2>Testing and feedback</h2>
+    <p>Braided's first users were the company's own staff, which made feedback quick and honest. Every flow went through the same loop: a clickable prototype reviewed with leadership before anyone built it, a staging build that internal users tried for real, and production only after that. Feedback came in the team channel, often as short screen recordings, and each piece turned into a ticket.</p>
+    <div class="sub">
+      <h3>Testing on real phones</h3>
+      <p>Browser simulators kept telling us the mobile layout was fine while users on iPhones said it wasn't. Long-press menus, hover states, the keyboard pushing the page around, and the main text field losing focus only show up on a real device. So we pushed for testing on a physical iPhone, and several fixes followed: extra bottom padding so the composer clears the home indicator, the keyboard no longer hiding the answer, and Shift+Enter for multi-line messages on mobile.</p>
+    </div>
+    <div class="sub">
+      <h3>Four welcome screens</h3>
+      <p>The welcome screen is the first thing a new client sees. We tried four backgrounds around the same content: the logo, one line and one button. Keeping the content fixed meant the comparison was only about tone, from playful leaves to soft shapes to the logo's own chevrons.</p>
+      <figure class="rv"><div class="frame"><picture data-themed="img/welcome"><source srcset="img/welcome-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/welcome.webp" width="1100" height="726" alt="Four welcome screen backgrounds: leaves, soft shapes, chevrons on cream and chevrons on white" loading="lazy"></picture></div><figcaption><b>Same content, four tones.</b> Only the background changes.</figcaption></figure>
+    </div>
+    <div class="sub">
+      <h3>Smart tools or a tools menu</h3>
+      <p>We also tested a different composer: a "Tools" menu with Create image and Web search, and separate buttons for the agent, voice and avatar. Image generation needs its own settings and costs real money per image, so it needed an explicit step rather than a hidden switch. The version we kept groups the everyday tools under Smart tools and shows what's switched on as chips next to the question.</p>
+      <figure class="rv"><div class="frame"><picture data-themed="img/tools_new"><source srcset="img/tools_new-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/tools_new.webp" width="1100" height="1452" alt="An alternative composer with a Tools menu offering Create image and Web search" loading="lazy"></picture></div><figcaption><b>The alternative.</b> A Tools menu with image creation, and the chip it adds to the question.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="iteration">
+  <div class="wrap">
+    <h2>Iteration</h2>
+    <p>Most changes after the first release came from watching people use the product every day. They had one theme: put each thing in the one place people expect it.</p>
+    <ol class="steps rv">
+      <li><i>1</i><div><b>Token counts left the chat</b><span>A token count in the chat added noise to every answer and meant little to most people. It moved to a usage dashboard, by project, by topic, today and this week, where the people who need it can find it.</span></div></li>
+      <li><i>2</i><div><b>Delete got two meanings</b><span>In a shared project, "delete" could mean "remove it from my list" or "remove it for everyone", and an early build once did the second when the owner meant the first. The dialog now asks, and explains each option in a sentence.</span></div></li>
+      <li><i>3</i><div><b>Settings grew into a dialog</b><span>The small profile menu filled up with token usage, FAQ, prompt info and dark mode. It became a settings dialog where each row has a one-line explanation.</span></div></li>
+      <li><i>4</i><div><b>Allowed domains moved out of sharing</b><span>Showing the list of allowed email domains inside every share dialog made sharing look like an admin task. The list left the interface, and access is now handled behind the scenes.</span></div></li>
+      <li><i>5</i><div><b>Answers got room</b><span>The reading column widened, tables are no longer cut off, and "Hide all" collapses a long thread to just the questions.</span></div></li>
+      <li><i>6</i><div><b>Actions waited for hover</b><span>Copy, share, edit and delete appear when you hover or tap a message, with a tooltip on each icon, so a long conversation isn't covered in buttons.</span></div></li>
+    </ol>
+    <figure class="rv"><div class="frame"><picture data-themed="img/delete"><source srcset="img/delete-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/delete.webp" width="1100" height="620" alt="Project menu with Delete highlighted, then the dialog offering Delete for me or Delete for everyone" loading="lazy"></picture></div><figcaption><b>Two kinds of delete.</b> In shared work, the dialog asks who the delete is for.</figcaption></figure>
+    <figure class="rv"><div class="frame"><picture data-themed="img/settings"><source srcset="img/settings-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/settings.webp" width="1100" height="1452" alt="The small profile menu above, and the settings dialog that replaced it below" loading="lazy"></picture></div><figcaption><b>From menu to dialog.</b> Each setting now says what it does.</figcaption></figure>
+    <figure class="rv"><div class="frame"><picture data-themed="img/allowed"><source srcset="img/allowed-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/allowed.webp" width="1100" height="1117" alt="Share settings with an Allowed Domains list of eight sample domains" loading="lazy"></picture></div><figcaption><b>Before: allowed domains in every share dialog.</b> Client domains are replaced with sample names.</figcaption></figure>
+    <figure class="rv"><div class="frame"><picture data-themed="img/mobile_before_after"><source srcset="img/mobile_before_after-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/mobile_before_after.webp" width="1100" height="620" alt="Early mobile home with suggestion chips next to the final mobile home" loading="lazy"></picture></div><figcaption><b>Mobile home, before and after.</b> Chips and a crowded header gave way to the greeting and the composer.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="team">
+  <div class="wrap">
+    <h2>Working together</h2>
+    <p>Two designers, five developers and a PM, shipping in regular releases. A few habits kept design and code in step.</p>
+    <div class="cards">
+      <div class="card rv"><b>Two designers, one system</b><p>We split the work and reviewed each other's screens. Desktop and mobile, light and dark, were designed together rather than ported afterwards.</p></div>
+      <div class="card rv"><b>Approval before build</b><p>Big changes were walked through with leadership as prototypes and agreed in one meeting, so developers never built something that was about to change.</p></div>
+      <div class="card rv"><b>Design in the tracker</b><p>UX work had its own epics and tickets, and every release came with notes written for users, not for engineers.</p></div>
+      <div class="card rv"><b>Daily standups</b><p>Design questions came up in the daily standup, so edge cases were settled the same day instead of waiting for a review.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="product">
+  <div class="wrap">
+    <h2>The final product</h2>
+    <p>The main journeys, as they appear in the final Figma file. The videos follow your light or dark setting.</p>
+    <div class="sub"><h3>Smart tools</h3><p>Smart tools add abilities to a single question. Web search brings in current information. Idea analysis helps evaluate an idea, and first asks for the related task in ClickUp, the team's project tracker. Only the tool you pick is switched on; others join only if you add them yourself. Whatever is on appears as a chip next to the question, so you can always see what the answer will draw on.</p>
+      <figure class="rv"><div class="vf"><video data-v="smart" muted loop playsinline preload="none" data-poster="v/smart" width="550" height="392" style="--ar:550/392" aria-label="Opening smart tools, choosing Idea analysis and entering a task ID"></video></div><figcaption>Smart tools, Idea analysis's task prompt, then both tools switched on.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="m_tools" muted loop playsinline preload="none" data-poster="v/m_tools" width="550" height="640" aria-label="Smart tools on a phone"></video></div><figcaption>The same tools on a phone, with web search as a switch.</figcaption></figure></div>
+    <div class="sub"><h3>Files</h3><p>Files attach to the question as chips that show the type and name, and images show as thumbnails. After sending, each file shows its progress while Braided reads it, so people know why the answer is taking a moment.</p>
+      <figure class="rv"><div class="vf"><video data-v="files" muted loop playsinline preload="none" data-poster="v/files" width="550" height="392" style="--ar:550/392" aria-label="Attaching files, sending, and files being read"></video></div><figcaption>Attach, send, then each file's progress while it's read.</figcaption></figure>
+      <figure class="rv"><div class="frame"><picture data-themed="img/upload_m"><source srcset="img/upload_m-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/upload_m.webp" width="1100" height="620" alt="Attached files on a phone, shown as a scrolling row of cards" loading="lazy"></picture></div><figcaption><b>Files on a phone.</b> The chips become a row of cards that scrolls sideways.</figcaption></figure></div>
+    <div class="sub"><h3>Sharing</h3><p>Sharing starts from the project, because that's the unit a team works on. Invite people by email, give each one View or Edit, and copy a link. On phones the same settings open as a sheet from the bottom, and a project can have up to five people, with a clear message when you reach the limit.</p>
+      <figure class="rv"><div class="vf"><video data-v="share" muted loop playsinline preload="none" data-poster="v/share" width="550" height="392" style="--ar:550/392" aria-label="Sharing a project and changing a person's role"></video></div><figcaption>Share from the project menu, invite, then change a role.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="m_share" muted loop playsinline preload="none" data-poster="v/m_share" width="550" height="640" aria-label="Sharing a project on a phone"></video></div><figcaption>Sharing on a phone, as a sheet.</figcaption></figure>
+      <figure class="rv"><div class="frame"><picture data-themed="img/prompt_share"><source srcset="img/prompt_share-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/prompt_share.webp" width="1100" height="714" alt="Prompt sharing dialog showing the shared prompt and who it was shared with" loading="lazy"></picture></div><figcaption><b>Prompt sharing.</b> A good prompt can be shared on its own, with its author shown.</figcaption></figure></div>
+    <div class="sub"><h3>Voice</h3><p>Voice gets its own view with one large animated circle and only two controls: pause or resume, and close. People talking to an assistant often look at it from a distance, so its state has to read at a glance from the circle and one line of text, not from small labels.</p>
+      <figure class="rv"><div class="vf"><video data-v="voice" muted loop playsinline preload="none" data-poster="v/voice" width="550" height="392" style="--ar:550/392" aria-label="Starting a voice conversation, pausing it and the assistant preparing an answer"></video></div><figcaption>Start, pause, resume, then "Preparing answer…".</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="m_voice" muted loop playsinline preload="none" data-poster="v/m_voice" width="550" height="640" aria-label="Voice on a phone"></video></div><figcaption>Voice on a phone, with the controls within thumb reach.</figcaption></figure></div>
+    <div class="sub"><h3>Usage and settings</h3><p>The usage dashboard answers two questions: how much have we used, and where did it go? A ring shows the share of the allowance used, with the total and its cost underneath. Today and this week sit side by side, and the project list shows which work is using the most.</p>
+      <figure class="rv"><div class="vf"><video data-v="tokens" muted loop playsinline preload="none" data-poster="v/tokens" width="550" height="392" style="--ar:550/392" aria-label="Opening the profile menu and the token usage dashboard"></video></div><figcaption>From the profile menu to the usage dashboard.</figcaption></figure>
+      <figure class="rv"><div class="vf"><video data-v="m_tokens" muted loop playsinline preload="none" data-poster="v/m_tokens" width="550" height="640" aria-label="Settings and token usage on a phone"></video></div><figcaption>Settings, usage, then every project's usage on a phone.</figcaption></figure></div>
+    <div class="sub"><h3>Feedback and help</h3><p>Thumbs up and thumbs down appear under each answer when you hover over it. They give the team a quality signal for each model without asking people to fill in a form. Help lives in an FAQ written in plain language, from the profile menu.</p>
+      <figure class="rv"><div class="vf"><video data-v="feedback" muted loop playsinline preload="none" data-poster="v/feedback" width="550" height="392" style="--ar:550/392" aria-label="Liking an answer"></video></div><figcaption>Hover an answer, then like it.</figcaption></figure>
+      <figure class="rv"><div class="frame"><picture data-themed="img/faq"><source srcset="img/faq-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/faq.webp" width="1100" height="714" alt="The FAQ page with the first question open" loading="lazy"></picture></div><figcaption><b>FAQ.</b> One question open at a time.</figcaption></figure></div>
+    <div class="sub"><h3>On the phone</h3><p>On a phone the conversation takes the whole screen and the sidebar slides in from the left. A long question can be expanded to full screen while you write it, and answers stream in as they're written.</p>
+      <figure class="rv"><div class="vf"><video data-v="m_chat" muted loop playsinline preload="none" data-poster="v/m_chat" width="550" height="640" aria-label="Writing a long question on a phone and reading the answer"></video></div><figcaption>A long question, the answer streaming in, then the finished answer.</figcaption></figure>
+      <figure class="rv"><div class="frame"><picture data-themed="img/hideall"><source srcset="img/hideall-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/hideall.webp" width="1100" height="620" alt="A conversation, and the same conversation with Hide all switched on, showing only the questions" loading="lazy"></picture></div><figcaption><b>Hide all.</b> Collapses a long thread to its questions.</figcaption></figure></div>
+  </div>
+</section>
+
+<section class="band" id="launch">
+  <div class="wrap">
+    <h2>Launch</h2>
+    <p>The redesigned interface went to production at the end of October 2025, with light and dark mode, the new sidebar, hover actions, the new sign-in, projects, sharing, smart tools, file upload and the usage dashboard. After that, the product kept shipping in regular releases.</p>
+    <div class="tl rv"><div><b>October 2025</b><span>New interface released to production</span></div></div>
+    <div class="quote rv">“I love love love love love the new Braided UI.”<p>The same executive sponsor, the week the new interface launched.</p></div>
+  </div>
+</section>
+
+<section class="band" id="learnings" style="padding-bottom:120px">
+  <div class="wrap">
+    <h2>What I learned</h2>
+    <div class="sub rv" style="margin-top:28px"><h3>Familiar beats clever for a daily tool</h3><p>Using ChatGPT as the baseline felt unambitious at first. It turned out to be the reason people stayed. All the new thinking went where no other app could help us: projects, sharing and usage.</p></div>
+    <div class="sub rv" style="margin-top:40px"><h3>Shared work needs clearer words</h3><p>"Delete", "share" and "access" mean different things when other people are involved. Saying who an action affects, in the dialog itself, prevents mistakes that are hard to undo.</p></div>
+    <div class="sub rv" style="margin-top:40px"><h3>Cost belongs in one place</h3><p>Moving tokens out of the chat and into a dashboard made the chat calmer and made usage easier to understand for the people who pay for it.</p></div>
+    <div class="sub rv" style="margin-top:40px"><h3>Systems drift unless you check them</h3><p>Over a year of releases, small one-off decisions added up to many corner radii, mixed icon styles and screens scattered across the file. Next time I'd lock the radii and the icon set as components on day one, and audit the file after every release instead of once a year.</p></div>
+  </div>
+</section>
+
+
+<script>
+{
+document.documentElement.classList.add('js');
+const $$=s=>[...document.querySelectorAll(s)];
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// reveal on scroll
+const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});
+$$('.rv').forEach(el=>ro.observe(el));
+// light / dark: follows the system setting (or <html data-theme>), no visible control
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':mq.matches};
+const suf=()=>isDark()?'-dark':'';
+const vsrc=v=>'v/'+v.dataset.v+suf()+'.mp4';
+$$('video[data-v]').forEach(v=>v.poster=v.dataset.poster+suf()+'.webp');
+const applyTheme=()=>{
+  $$('video[data-v]').forEach(v=>{v.poster=v.dataset.poster+suf()+'.webp';
+    if(v.src&&!v.src.endsWith(vsrc(v))){const t=v.currentTime,playing=!v.paused;v.src=vsrc(v);v.load();
+      v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}if(playing){const p=v.play();p&&p.catch(()=>{})}},{once:true})}});
+  $$('picture[data-themed]').forEach(p=>{const s=p.querySelector('source'),i=p.querySelector('img'),b=p.dataset.themed;
+    const t=document.documentElement.dataset.theme;
+    if(t){s.media=t==='dark'?'all':'not all'}else s.media='(prefers-color-scheme: dark)'});
+};
+mq.addEventListener?mq.addEventListener('change',applyTheme):mq.addListener(applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+applyTheme();
+// videos: load well before they reach the screen, play the moment they appear
+const load=v=>{if(!v.src){v.preload='auto';v.src=vsrc(v);v.load()}};
+const vl=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){load(e.target);vl.unobserve(e.target)}}),{rootMargin:'1600px 0px'});
+const vo=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
+  if(e.isIntersecting){load(v);const p=v.play();p&&p.catch(()=>{})}else v.pause()}),{rootMargin:'80px 0px',threshold:0});
+{const h=document.querySelector('video[data-v=hero]');if(h)load(h)}
+$$('video[data-v]').forEach(v=>{if(rm){v.controls=true;v.src=vsrc(v);v.preload='none'}else{vl.observe(v);vo.observe(v)}});
+// section list
+const links=$$('.toc a');
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+$$('section[id]').forEach(s=>so.observe(s));
+}
+</script>
+</body>
+</html>
