@@ -11,6 +11,9 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    optimizeDeps: {
+      include: ['lenis', 'react', 'react-dom', 'motion/react', 'lucide-react'],
+    },
     build: {
       rolldownOptions: {
         output: {

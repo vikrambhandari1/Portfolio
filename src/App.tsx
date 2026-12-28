@@ -43,18 +43,34 @@ import {
 import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
 import { PiedFlycatcher } from './components/PiedFlycatcher.tsx';
 
+// Retry once on transient dynamic-import fetch blips (e.g., dev server dep refresh or brief network drop)
+function retryImport<T>(loader: () => Promise<T>): Promise<T> {
+  return loader().catch(
+    () =>
+      new Promise<T>((resolve, reject) => {
+        window.setTimeout(() => {
+          loader().then(resolve, reject);
+        }, 250);
+      })
+  );
+}
+
 // On-demand code-split loaders (preloaded on hover/focus/press for instant navigation)
 const loadBottomScrollIsland = () =>
-  import('./components/BottomScrollIsland.tsx');
+  retryImport(() => import('./components/BottomScrollIsland.tsx'));
 const loadSecurityPlace = () =>
-  import('./components/SecurityPlaceCaseStudy.tsx');
-const loadKeptHealth = () => import('./components/KeptHealthCaseStudy.tsx');
-const loadPlantify = () => import('./components/PlantifyCaseStudy.tsx');
-const loadTourMeApp = () => import('./components/TourMeAppCaseStudy.tsx');
-const loadMaybeAtHome = () => import('./components/MaybeAtHomeCaseStudy.tsx');
+  retryImport(() => import('./components/SecurityPlaceCaseStudy.tsx'));
+const loadKeptHealth = () =>
+  retryImport(() => import('./components/KeptHealthCaseStudy.tsx'));
+const loadPlantify = () =>
+  retryImport(() => import('./components/PlantifyCaseStudy.tsx'));
+const loadTourMeApp = () =>
+  retryImport(() => import('./components/TourMeAppCaseStudy.tsx'));
+const loadMaybeAtHome = () =>
+  retryImport(() => import('./components/MaybeAtHomeCaseStudy.tsx'));
 const loadEuclidVisionaryOptics = () =>
-  import('./components/EuclidVisionaryOpticsCaseStudy.tsx');
-const loadLenis = () => import('lenis');
+  retryImport(() => import('./components/EuclidVisionaryOpticsCaseStudy.tsx'));
+const loadLenis = () => retryImport(() => import('lenis'));
 
 const BottomScrollIsland = lazy(() =>
   loadBottomScrollIsland().then((m) => ({ default: m.BottomScrollIsland }))
@@ -91,14 +107,24 @@ const PROJECT_CHUNK_LOADERS: Record<string, () => Promise<unknown>> = {
 
 const preloadedIds = new Set<string>();
 function preloadProjectAssets(projectId: string) {
-  if (preloadedIds.has(projectId)) return;
-  preloadedIds.add(projectId);
-  PROJECT_CHUNK_LOADERS[projectId]?.();
+  if (!preloadedIds.has(projectId)) {
+    const loader = PROJECT_CHUNK_LOADERS[projectId];
+    if (loader) {
+      preloadedIds.add(projectId);
+      loader().catch(() => {
+        preloadedIds.delete(projectId);
+      });
+    }
+  }
   if (!preloadedIds.has('__shared_case_study__')) {
     preloadedIds.add('__shared_case_study__');
-    loadLenis();
+    loadLenis().catch(() => {
+      preloadedIds.delete('__shared_case_study__');
+    });
     if (typeof window !== 'undefined' && window.innerWidth < 1280) {
-      loadBottomScrollIsland();
+      loadBottomScrollIsland().catch(() => {
+        // Non-critical preload; lazy boundary will fetch on demand.
+      });
     }
   }
 }
@@ -583,6 +609,8 @@ export default function App() {
           rafId = requestAnimationFrame(raf);
         };
         rafId = requestAnimationFrame(raf);
+      }).catch(() => {
+        // Fall back gracefully to native container scrolling if smooth scroll fails to load.
       });
     }, 40);
 
@@ -897,6 +925,22 @@ export default function App() {
             <path d="M7.5 11v5.5" />
             <path d="M11.5 16.5V11" />
             <path d="M11.5 13.5a2.5 2.5 0 0 1 5 0v3" />
+          </svg>
+        ),
+      },
+      {
+        id: 'x',
+        label: 'X',
+        handle: '@vikram_atd',
+        href: DESIGNER_INFO.social.x,
+        icon: (
+          <svg
+            className="w-4 h-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
           </svg>
         ),
       },
@@ -1452,7 +1496,7 @@ export default function App() {
                 </div>
               </section>
 
-              {/* 4. Minimal Connect Bar (Elsewhere [LinkedIn, Medium, Resume] on left; Email opposite on right) */}
+              {/* 4. Minimal Connect Bar (Elsewhere [LinkedIn, X, Medium, Resume] on left; Email opposite on right) */}
               <footer
                 data-bird-perch="footer-divider"
                 data-bird-perch-kind="line"
