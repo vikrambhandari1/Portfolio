@@ -36,19 +36,15 @@ export const KEPT_HEALTH_TOPICS: CaseStudyTopicItem[] = [
 ];
 
 export const MAYBE_AT_HOME_TOPICS: CaseStudyTopicItem[] = [
-  { id: 'big-picture', title: 'The Big Picture' },
-  { id: 'the-problem', title: 'Understanding the Problem' },
-  { id: 'user-needs', title: 'Understanding User Needs' },
-  { id: 'reframing', title: 'Reframing the Experience' },
-  { id: 'experience-strategy', title: 'Experience Strategy' },
-  { id: 'core-experience', title: 'Designing the Core Experience' },
-  { id: 'architecture', title: 'Information Architecture' },
-  { id: 'designing-for-confidence', title: 'Designing for Confidence' },
-  { id: 'balancing-needs', title: 'Balancing User & Business Needs' },
-  { id: 'outcomes', title: 'The Outcome' },
-  { id: 'evaluation', title: 'Evaluating Success' },
-  { id: 'explore-next', title: 'What to Explore Next' },
-  { id: 'reflection', title: 'Reflection' },
+  { id: 'overview', title: 'In short' },
+  { id: 'buttons', title: 'The idea' },
+  { id: 'entry', title: 'Order entry' },
+  { id: 'creation', title: 'Order creation' },
+  { id: 'consolidator', title: 'Consolidator' },
+  { id: 'search', title: 'Account search' },
+  { id: 'hours', title: 'Project hours' },
+  { id: 'system', title: 'One system' },
+  { id: 'tradeoffs', title: 'Trade-offs' },
 ];
 
 export const PLANTIFY_TOPICS: CaseStudyTopicItem[] = [

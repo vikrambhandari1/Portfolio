@@ -1,30 +1,5 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import {
-  Home,
-  Compass,
-  MapPin,
-  Search,
-  MessageSquare,
-  Calendar,
-  Layers,
-  Key,
-  ShieldCheck,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  User,
-  Building2,
-  Briefcase,
-  HelpCircle,
-  Clock,
-  Eye,
-  Sliders,
-  Maximize2,
-  Heart,
-  Scale,
-  Smile,
-} from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface MaybeAtHomeTopic {
   id: string;
@@ -32,982 +7,1176 @@ export interface MaybeAtHomeTopic {
 }
 
 export const MAYBE_AT_HOME_TOPICS: MaybeAtHomeTopic[] = [
-  { id: 'big-picture', title: 'The Big Picture' },
-  { id: 'the-problem', title: 'Understanding the Problem' },
-  { id: 'user-needs', title: 'Understanding User Needs' },
-  { id: 'reframing', title: 'Reframing the Experience' },
-  { id: 'experience-strategy', title: 'Experience Strategy' },
-  { id: 'core-experience', title: 'Designing the Core Experience' },
-  { id: 'architecture', title: 'Information Architecture' },
-  { id: 'designing-for-confidence', title: 'Designing for Confidence' },
-  { id: 'balancing-needs', title: 'Balancing User & Business Needs' },
-  { id: 'outcomes', title: 'The Outcome' },
-  { id: 'evaluation', title: 'Evaluating Success' },
-  { id: 'explore-next', title: 'What to Explore Next' },
-  { id: 'reflection', title: 'Reflection' },
+  { id: 'overview', title: 'In short' },
+  { id: 'buttons', title: 'The idea' },
+  { id: 'entry', title: 'Order entry' },
+  { id: 'creation', title: 'Order creation' },
+  { id: 'consolidator', title: 'Consolidator' },
+  { id: 'search', title: 'Account search' },
+  { id: 'hours', title: 'Project hours' },
+  { id: 'system', title: 'One system' },
+  { id: 'tradeoffs', title: 'Trade-offs' },
 ];
 
 interface MaybeAtHomeCaseStudyProps {
   theme: 'dark' | 'light';
 }
 
-export const MaybeAtHomeCaseStudy: React.FC<MaybeAtHomeCaseStudyProps> = ({ theme }) => {
-  const isDark = theme === 'dark';
-  const [activeArchetype, setActiveArchetype] = useState<number>(0);
-  const [activeExperience, setActiveExperience] = useState<number>(0);
+interface LightboxState {
+  src: string;
+  alt: string;
+}
 
-  const mutedText = isDark ? 'text-[#888888]' : 'text-[#666666]';
-  const subtleText = isDark ? 'text-[#525252]' : 'text-[#999999]';
-  const highlightText = isDark ? 'text-[#EDEDED]' : 'text-[#171717]';
-  const cardBg = isDark
-    ? 'bg-white/[0.03] border-white/[0.08]'
-    : 'bg-black/[0.025] border-black/[0.08]';
-  const pillBg = isDark ? 'bg-white/[0.06] text-[#D4D4D8]' : 'bg-black/[0.05] text-[#3F3F46]';
-  const activePillBg = isDark
-    ? 'bg-white text-black font-medium'
-    : 'bg-black text-white font-medium';
-  const dividerLineClass = isDark ? 'bg-white/[0.08]' : 'bg-black/[0.08]';
+interface MarkerSpec {
+  n: string;
+  label?: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
-  const specs = [
-    { label: 'Industry', value: 'Real Estate / PropTech', icon: Building2 },
-    { label: 'Experience', value: 'Web & Mobile Ecosystem', icon: Layers },
-    { label: 'Market', value: 'France, with European Ambition', icon: MapPin },
-    { label: 'Timeline', value: 'Product Strategy & Redesign', icon: Clock },
-    {
-      label: 'Focus',
-      value: 'Product Experience · UX Strategy · Information Architecture · Property Discovery · Multi-Sided Platforms',
-      icon: Sparkles,
-      colSpan: true,
-    },
-  ];
+interface KeyRowSpec {
+  n: string;
+  before: string;
+  after: string;
+}
 
-  const userArchetypes = [
-    {
-      id: 'buyer',
-      title: 'The Homebuyer',
-      role: 'Prospective Resident',
-      quote: 'I do not just want to see a house. I want to know if I can see myself living there.',
-      challenge: 'Persistent uncertainty and anxiety about whether a space truly matches their everyday life.',
-      needs: [
-        'Explore homes visually, practically, and neighborhood-wise before visiting',
-        'Compare multiple properties side-by-side without losing contextual detail',
-        'Experience a potential home through trial stays before committing to purchase',
-      ],
-      approach:
-        'Supports unhurried exploration, transparent property parameters, and direct communication without pressuring buyers into hasty commitments.',
-      icon: User,
-    },
-    {
-      id: 'seller',
-      title: 'The Homeowner',
-      role: 'Property Owner',
-      quote: 'I want the right buyer to understand what makes my property valuable.',
-      challenge: 'Connecting with genuinely committed buyers while managing scheduling and expectations.',
-      needs: [
-        'Present property assets, unique architectural details, and local highlights clearly',
-        'Receive qualified, serious inquiries rather than casual window-shoppers',
-        'Maintain visibility into scheduled viewings and trial experiences',
-      ],
-      approach:
-        'Provides organized communication channels, verified visit workflows, and transparent buyer interest tracking.',
-      icon: Home,
-    },
-    {
-      id: 'agent',
-      title: 'The Real Estate Professional',
-      role: 'Licensed Agent / Broker',
-      quote: 'I need to help clients make progress without losing conversations along the way.',
-      challenge: 'Managing multiple listings, prospective buyers, and viewings without dropped leads.',
-      needs: [
-        'Centralized operational workspace connecting properties, clients, and chats',
-        'Friction-free visit scheduling with automated notifications and reminders',
-        'Actionable lead status indicators prioritizing high-intent inquiries',
-      ],
-      approach:
-        'Reduces administrative overhead by surfacing high-priority tasks and keeping conversational context tied directly to property records.',
-      icon: Briefcase,
-    },
-  ];
+interface BeforeAfterProps {
+  windowTitle: string;
+  beforeImg: string;
+  beforeAlt: string;
+  beforeAriaLabel: string;
+  beforeMarkers: MarkerSpec[];
+  afterImg: string;
+  afterAlt: string;
+  afterAriaLabel: string;
+  afterMarkers: MarkerSpec[];
+  keyRows: KeyRowSpec[];
+  hint?: string;
+  onOpenLightbox: (src: string, alt: string) => void;
+}
 
-  const coreExperiences = [
-    {
-      id: 'finding',
-      number: '01',
-      title: 'Finding a place worth exploring',
-      subtitle: 'From endless browsing to relevant discovery',
-      challenge: 'A rigid search experience creates friction for buyers who know their exact street as well as those seeking a lifestyle on a budget.',
-      solution: 'Multi-modal entry points: geographic map searches, property categories, budget filters, natural-language search, and multilingual voice recognition (French, English, German, Spanish).',
-      intended: 'A buyer expresses what they are looking for, discovers relevant options, and refines them without repeatedly starting over.',
-    },
-    {
-      id: 'understanding',
-      number: '02',
-      title: 'Understanding a home before visiting',
-      subtitle: 'From browsing photographs to building a clearer picture',
-      challenge: 'Attractive photos often conceal practical realities—morning light, bedroom acoustics, and everyday room flow.',
-      solution: 'Tri-perspective listing hierarchy: Visual understanding (look and feel), Practical understanding (space, budget, layout), and Location understanding (neighborhood lifestyle).',
-      intended: 'A property becomes progressively easier to understand as users scroll, with critical parameters accessible before booking a visit.',
-    },
-    {
-      id: 'comparing',
-      number: '03',
-      title: 'Comparing possibilities without losing context',
-      subtitle: 'From keeping everything in mind to thoughtful comparisons',
-      challenge: 'Buyers view dozens of listings across weeks, frequently forgetting distinguishing nuances and trade-offs.',
-      solution: 'Persistent saved searches, curated shortlists, and contextual side-by-side comparison tables focused on user priorities.',
-      intended: 'Users spend less cognitive effort memorizing specs and more attention evaluating which home best fulfills their needs.',
-    },
-    {
-      id: 'conversation',
-      number: '04',
-      title: 'Moving from interest to a real conversation',
-      subtitle: 'From unanswered inquiries to clearer next steps',
-      challenge: 'Delayed responses and fragmented emails create uncertainty about whether an inquiry was received or what follows.',
-      solution: 'Direct integrated messaging, visit scheduling, and push notifications with persistent property context attached to each conversation thread.',
-      intended: 'Moving from discovery to an inquiry feels like continuing the same journey, not starting an awkward external workflow.',
-    },
-    {
-      id: 'real-world',
-      number: '05',
-      title: 'Bringing the real world into the decision',
-      subtitle: 'From imagining life in a home to experiencing it',
-      challenge: 'Traditional 15-minute open houses cannot answer whether a buyer can truly imagine everyday life in a property.',
-      solution: 'The Live Before You Buy program: coordinated trial stays that allow vetted buyers to test-drive a property before closing.',
-      intended: 'The digital interface prepares the buyer with clear conditions, checklists, and next steps for their physical trial stay.',
-    },
-    {
-      id: 'operational',
-      number: '06',
-      title: 'Supporting the people making it possible',
-      subtitle: 'From disconnected inquiries to organized relationships',
-      challenge: 'Agents and sellers juggle manual follow-ups, fragmented phone calls, and scattered visit logs.',
-      solution: 'A unified professional dashboard connecting each listing, buyer profile, dialogue history, and visit milestone in one view.',
-      intended: 'Professionals have immediate visibility into who is interested, what occurred, and what action is required to advance.',
-    },
-  ];
+interface ThemedVideoSpec {
+  lightSrc: string;
+  darkSrc: string;
+  lightPoster: string;
+  darkPoster: string;
+}
 
-  const architectureMatrix = [
-    {
-      role: 'Buyer',
-      objective: 'Find and evaluate a home',
-      emphasis: 'Search, curated listings, saved shortlists, trial bookings, and direct chats',
+const MEDIA = {
+  screen: '/assets/aistudio/screen_d533c492.webp',
+  laptopLight: '/assets/aistudio/laptop_88986275.webp',
+  laptopDark: '/assets/aistudio/laptop-dark_26bcfb4a.webp',
+  buttonsLight: '/assets/aistudio/buttons_5d65f099.webp',
+  buttonsDark: '/assets/aistudio/buttons-dark_33c099c0.webp',
+  old1: '/assets/aistudio/old1_a00e66da.webp',
+  cmp1: '/assets/aistudio/cmp1_819b247e.webp',
+  old2: '/assets/aistudio/old2_319b05c3.webp',
+  cmp2: '/assets/aistudio/cmp2_ec151b48.webp',
+  old3: '/assets/aistudio/old3_788ec8b1.webp',
+  cmp3: '/assets/aistudio/cmp3_fe040020.webp',
+  old4: '/assets/aistudio/old4_8b5e6e1f.webp',
+  cmp4: '/assets/aistudio/cmp4_2e9099ab.webp',
+  kit: '/assets/aistudio/kit_9b532e67.webp',
+  statesLight: '/assets/aistudio/states_c9728327.webp',
+  statesDark: '/assets/aistudio/states-dark_e7dd3c49.webp',
+  videos: {
+    entry: {
+      lightSrc: '/assets/aistudio/entry_1d3605a5.mp4',
+      darkSrc: '/assets/aistudio/entry-dark_c9980865.mp4',
+      lightPoster: '/assets/aistudio/entry_f641f406.webp',
+      darkPoster: '/assets/aistudio/entry-dark_f1ed1237.webp',
     },
-    {
-      role: 'Seller',
-      objective: 'Present and manage a property',
-      emphasis: 'Listing management, verified buyer inquiries, calendar scheduling, and feedback',
+    create: {
+      lightSrc: '/assets/aistudio/create_a12679c1.mp4',
+      darkSrc: '/assets/aistudio/create-dark_c6284ac1.mp4',
+      lightPoster: '/assets/aistudio/create_8bb648bc.webp',
+      darkPoster: '/assets/aistudio/create-dark_78b6530a.webp',
     },
-    {
-      role: 'Agent',
-      objective: 'Coordinate buyer and seller activity',
-      emphasis: 'Multi-property oversight, client communication, follow-up queues, and lead pipelines',
+    merge: {
+      lightSrc: '/assets/aistudio/merge_c99ba178.mp4',
+      darkSrc: '/assets/aistudio/merge-dark_56d5656d.mp4',
+      lightPoster: '/assets/aistudio/merge_662df810.webp',
+      darkPoster: '/assets/aistudio/merge-dark_83873165.webp',
     },
-  ];
+    search: {
+      lightSrc: '/assets/aistudio/search_536dfe7f.mp4',
+      darkSrc: '/assets/aistudio/search-dark_3c7e0361.mp4',
+      lightPoster: '/assets/aistudio/search_f9052a5c.webp',
+      darkPoster: '/assets/aistudio/search-dark_19e38eaf.webp',
+    },
+    hours: {
+      lightSrc: '/assets/aistudio/hours_de8bffc0.mp4',
+      darkSrc: '/assets/aistudio/hours-dark_a7b01942.mp4',
+      lightPoster: '/assets/aistudio/hours_9101837c.webp',
+      darkPoster: '/assets/aistudio/hours-dark_a8c4fa2c.webp',
+    },
+    theme: {
+      lightSrc: '/assets/aistudio/theme_2f810d64.mp4',
+      darkSrc: '/assets/aistudio/theme-dark_3a664ff2.mp4',
+      lightPoster: '/assets/aistudio/theme_b9fe0bdd.webp',
+      darkPoster: '/assets/aistudio/theme-dark_8f8fbb56.webp',
+    },
+  } satisfies Record<string, ThemedVideoSpec>,
+} as const;
 
-  const evaluationMatrix = [
-    { objective: 'Help buyers find relevant homes', measure: 'Search-to-relevant-listing success rate' },
-    { objective: 'Make evaluation easier', measure: 'Usability task success and property-detail comprehension' },
-    { objective: 'Reduce communication friction', measure: 'Inquiry response velocity and thread completion rate' },
-    { objective: 'Make viewing arrangements clearer', measure: 'Successful viewing-request and scheduling completion' },
-    { objective: 'Increase decision confidence', measure: 'Post-viewing confidence ratings and qualitative buyer feedback' },
-  ];
+function buildSpotlightClipPath(markers: MarkerSpec[], activeKey: string | null) {
+  if (!activeKey) return undefined;
+  const active = markers.filter((m) => m.n === activeKey);
+  if (active.length === 0) return undefined;
+  const holes = active
+    .map(
+      (m) =>
+        `,${m.left}% ${m.top}%,${m.left + m.width}% ${m.top}%,${m.left + m.width}% ${m.top + m.height}%,${m.left}% ${m.top + m.height}%,${m.left}% ${m.top}%,0% 0%`
+    )
+    .join('');
+  return `polygon(evenodd,0% 0%,100% 0%,100% 100%,0% 100%,0% 0%${holes})`;
+}
 
-  const futureExploration = [
-    {
-      title: 'Make experience-first visibility prominent',
-      description: 'Highlight the Live Before You Buy option immediately on listings with clear eligibility and stay guidelines.',
-    },
-    {
-      title: 'Graceful zero-result recovery',
-      description: 'Offer adjacent neighborhoods, alternative property types, and instant search alerts when queries return zero matches.',
-    },
-    {
-      title: 'Clear guidance throughout trial stays',
-      description: 'Provide an in-app companion checklist clarifying check-in logistics, house rules, and post-stay decision options.',
-    },
-    {
-      title: 'Decision-making comparison tools',
-      description: 'Empower buyers to weigh spatial pros/cons collaboratively with partners or co-buyers in real time.',
-    },
-  ];
+const KeyArrowIcon: React.FC = () => (
+  <svg
+    width="14"
+    height="10"
+    viewBox="0 0 14 10"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M1 5h12M9 1l4 4-4 4" />
+  </svg>
+);
+
+const BeforeAfterSpotlight: React.FC<BeforeAfterProps> = ({
+  windowTitle,
+  beforeImg,
+  beforeAlt,
+  beforeAriaLabel,
+  beforeMarkers,
+  afterImg,
+  afterAlt,
+  afterAriaLabel,
+  afterMarkers,
+  keyRows,
+  hint,
+  onOpenLightbox,
+}) => {
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const active = hovered ?? pinned;
+
+  const beforeClip = buildSpotlightClipPath(beforeMarkers, active);
+  const afterClip = buildSpotlightClipPath(afterMarkers, active);
 
   return (
-    <article className="space-y-16">
-      {/* ===============================================================
-          CASE STUDY HERO BANNER & SPECIFICATIONS
-      =============================================================== */}
-      <header className="space-y-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-            <Sparkles className="w-3 h-3" />
-            <span>Real Estate & PropTech Product Experience</span>
-          </div>
-
-          <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.02em] leading-tight">
-            MaybeAtHome
-          </h1>
-          <p className="text-[17px] sm:text-[19px] font-medium tracking-[-0.01em] text-emerald-500/90 leading-snug">
-            What if you could live in a home before deciding it was yours?
-          </p>
+    <figure>
+      <div className="frame ba" data-on={active ?? undefined}>
+        <div className="bx was">
+          <span className="chip was">Before</span>
+          <button
+            className="win zm"
+            type="button"
+            aria-label={beforeAriaLabel}
+            onClick={() => onOpenLightbox(beforeImg, beforeAlt)}
+          >
+            <span className="wbar">
+              <i />
+              <i />
+              <i />
+              <b>{windowTitle}</b>
+            </span>
+            <span className="shot">
+              <img
+                src={beforeImg}
+                width={1650}
+                height={1031}
+                alt={beforeAlt}
+                loading="lazy"
+                decoding="async"
+              />
+              <span
+                className="veil"
+                style={beforeClip ? { clipPath: beforeClip } : undefined}
+              />
+              {beforeMarkers.map((m, idx) => (
+                <span
+                  key={`${m.n}-${idx}`}
+                  className={`mk${active === m.n ? ' on' : ''}`}
+                  data-n={m.n}
+                  style={{
+                    left: `${m.left}%`,
+                    top: `${m.top}%`,
+                    width: `${m.width}%`,
+                    height: `${m.height}%`,
+                  }}
+                >
+                  {m.label ? <i>{m.label}</i> : null}
+                </span>
+              ))}
+            </span>
+          </button>
         </div>
 
-        <p className={`text-[15px] sm:text-[16px] ${mutedText} leading-relaxed`}>
-          Reimagining the home-buying journey through thoughtful discovery, real-life experiences, and confident decision-making across France and Europe.
-        </p>
+        <div className="bx now">
+          <span className="chip now">Now</span>
+          <button
+            className="win zm"
+            type="button"
+            aria-label={afterAriaLabel}
+            onClick={() => onOpenLightbox(afterImg, afterAlt)}
+          >
+            <span className="wbar">
+              <i />
+              <i />
+              <i />
+              <b>{windowTitle}</b>
+            </span>
+            <span className="shot">
+              <img
+                src={afterImg}
+                width={1650}
+                height={1031}
+                alt={afterAlt}
+                loading="lazy"
+                decoding="async"
+              />
+              <span
+                className="veil"
+                style={afterClip ? { clipPath: afterClip } : undefined}
+              />
+              {afterMarkers.map((m, idx) => (
+                <span
+                  key={`${m.n}-${idx}`}
+                  className={`mk${active === m.n ? ' on' : ''}`}
+                  data-n={m.n}
+                  style={{
+                    left: `${m.left}%`,
+                    top: `${m.top}%`,
+                    width: `${m.width}%`,
+                    height: `${m.height}%`,
+                  }}
+                >
+                  {m.label ? <i>{m.label}</i> : null}
+                </span>
+              ))}
+            </span>
+          </button>
+        </div>
+      </div>
 
-        {/* Specifications Grid */}
-        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 sm:p-5 rounded-2xl border ${cardBg}`}>
-          {specs.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className={`flex items-start gap-3 p-2.5 rounded-xl transition-colors ${
-                  item.colSpan ? 'sm:col-span-2' : ''
-                }`}
-              >
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500 shrink-0 mt-0.5">
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="space-y-0.5 min-w-0">
-                  <div className={`text-[11.5px] uppercase tracking-wider font-semibold ${subtleText}`}>
-                    {item.label}
-                  </div>
-                  <div className={`text-[13.5px] font-medium leading-snug ${highlightText}`}>
-                    {item.value}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+      <div className="key">
+        {keyRows.map((row) => (
+          <button
+            key={row.n}
+            type="button"
+            aria-pressed={pinned === row.n}
+            data-n={row.n}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') setHovered(row.n);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') setHovered(null);
+            }}
+            onClick={() => setPinned((prev) => (prev === row.n ? null : row.n))}
+          >
+            <i>{row.n}</i>
+            <span>{row.before}</span>
+            <KeyArrowIcon />
+            <b>{row.after}</b>
+          </button>
+        ))}
+      </div>
+
+      {hint ? <p className="hint">{hint}</p> : null}
+    </figure>
+  );
+};
+
+interface CaseVideoProps {
+  spec: ThemedVideoSpec;
+  theme: 'dark' | 'light';
+  width: number;
+  height: number;
+  aspectRatio: string;
+  ariaLabel: string;
+  caption: React.ReactNode;
+}
+
+const CaseVideo: React.FC<CaseVideoProps> = ({
+  spec,
+  theme,
+  width,
+  height,
+  aspectRatio,
+  ariaLabel,
+  caption,
+}) => {
+  const src = theme === 'dark' ? spec.darkSrc : spec.lightSrc;
+  const poster = theme === 'dark' ? spec.darkPoster : spec.lightPoster;
+
+  return (
+    <figure>
+      <div className="vf">
+        <video
+          data-cs-video="true"
+          data-src={src}
+          poster={poster}
+          muted
+          loop
+          playsInline
+          preload="none"
+          width={width}
+          height={height}
+          style={{ ['--ar' as string]: aspectRatio }}
+          aria-label={ariaLabel}
+        />
+      </div>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+};
+
+export const MaybeAtHomeCaseStudy: React.FC<MaybeAtHomeCaseStudyProps> = ({
+  theme,
+}) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  const openLightbox = (src: string, alt: string) => {
+    setLightbox({ src, alt });
+  };
+
+  const closeLightbox = () => {
+    setLightbox(null);
+  };
+
+  const scrollToTopic = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    id: string
+  ) => {
+    e.preventDefault();
+    const target = document.getElementById(`topic-${id}`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  // Close lightbox on Escape key
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightbox]);
+
+  // Swap video sources smoothly when light/dark theme changes, preserving playback time
+  useEffect(() => {
+    const container = rootRef.current;
+    if (!container) return;
+    const videos = Array.from(
+      container.querySelectorAll<HTMLVideoElement>('video[data-cs-video]')
+    );
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    videos.forEach((video) => {
+      const nextSrc = video.dataset.src;
+      if (!nextSrc) return;
+      if (reducedMotion) {
+        if (video.getAttribute('src') !== nextSrc) {
+          video.src = nextSrc;
+        }
+        return;
+      }
+      if (video.getAttribute('src') && !video.currentSrc.endsWith(nextSrc)) {
+        const currentTime = video.currentTime;
+        const wasPlaying = !video.paused;
+        video.src = nextSrc;
+        video.load();
+        const onMeta = () => {
+          try {
+            video.currentTime = currentTime;
+          } catch {
+            // Ignore seek failures before buffering completes
+          }
+          if (wasPlaying) {
+            video.play().catch(() => {});
+          }
+        };
+        video.addEventListener('loadedmetadata', onMeta, { once: true });
+      }
+    });
+  }, [theme]);
+
+  // Viewport-gated single-video playback + image decode pre-warming + scroll reveal
+  useLayoutEffect(() => {
+    const container = rootRef.current;
+    if (!container) return;
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const videos = Array.from(
+      container.querySelectorAll<HTMLVideoElement>('video[data-cs-video]')
+    );
+    const cleanups: Array<() => void> = [];
+
+    const ensureVideoLoaded = (video: HTMLVideoElement) => {
+      const targetSrc = video.dataset.src;
+      if (!targetSrc || video.getAttribute('src')) return;
+      video.preload = 'auto';
+      video.src = targetSrc;
+      video.load();
+    };
+
+    if (reducedMotion) {
+      videos.forEach((video) => {
+        video.controls = true;
+        video.preload = 'none';
+        if (video.dataset.src) video.src = video.dataset.src;
+      });
+    } else {
+      const seen = new Map<HTMLVideoElement, number>();
+      let current: HTMLVideoElement | null = null;
+
+      const pickMostVisible = () => {
+        let best: HTMLVideoElement | null = null;
+        let maxRatio = 0.12;
+        seen.forEach((ratio, video) => {
+          if (ratio > maxRatio + (video === current ? -0.1 : 0)) {
+            maxRatio = ratio;
+            best = video;
+          }
+        });
+        if (best === current) return;
+        if (current) current.pause();
+        current = best;
+        if (best) {
+          ensureVideoLoaded(best);
+          (best as HTMLVideoElement).play().catch(() => {});
+        }
+      };
+
+      const videoObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const video = entry.target as HTMLVideoElement;
+            if (entry.isIntersecting) {
+              ensureVideoLoaded(video);
+            }
+            seen.set(video, entry.intersectionRatio);
+          });
+          pickMostVisible();
+        },
+        { threshold: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1] }
+      );
+
+      videos.forEach((video) => videoObserver.observe(video));
+      cleanups.push(() => {
+        videoObserver.disconnect();
+        if (current) current.pause();
+      });
+
+      // Gently pre-warm nearby videos in page order when saveData is not enabled
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean } })
+        .connection;
+      if (!conn?.saveData) {
+        let cancelled = false;
+        const waitReady = (v: HTMLVideoElement) =>
+          new Promise<void>((resolve) => {
+            if (v.readyState > 3) {
+              resolve();
+              return;
+            }
+            const done = () => resolve();
+            v.addEventListener('canplaythrough', done, { once: true });
+            v.addEventListener('error', done, { once: true });
+            window.setTimeout(done, 6000);
+          });
+
+        const queue = async () => {
+          for (const v of videos) {
+            if (cancelled) return;
+            ensureVideoLoaded(v);
+            await waitReady(v);
+          }
+        };
+
+        const timer = window.setTimeout(() => {
+          void queue();
+        }, 600);
+
+        cleanups.push(() => {
+          cancelled = true;
+          window.clearTimeout(timer);
+        });
+      }
+    }
+
+    // Pre-decode frame images ahead of scroll
+    const frameImgs = Array.from(
+      container.querySelectorAll<HTMLImageElement>('.frame img')
+    );
+    const imgObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const img = entry.target as HTMLImageElement;
+            imgObserver.unobserve(img);
+            if (typeof img.decode === 'function') {
+              img.decode().catch(() => {});
+            }
+          }
+        });
+      },
+      { rootMargin: '2500px 0px' }
+    );
+    frameImgs.forEach((img) => imgObserver.observe(img));
+    cleanups.push(() => imgObserver.disconnect());
+
+    // Gentle scroll reveal on sections below the fold
+    if (!reducedMotion) {
+      const revealEls = Array.from(
+        container.querySelectorAll<HTMLElement>('section.band')
+      );
+      const vh = window.innerHeight || 900;
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const el = entry.target as HTMLElement;
+              el.classList.remove('rv-pending');
+              el.classList.add('in');
+              revealObserver.unobserve(el);
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+      );
+      revealEls.forEach((el) => {
+        el.classList.add('rv');
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.92) {
+          el.classList.add('in');
+        } else {
+          el.classList.add('rv-pending');
+          revealObserver.observe(el);
+        }
+      });
+      cleanups.push(() => revealObserver.disconnect());
+    }
+
+    return () => {
+      cleanups.forEach((fn) => fn());
+    };
+  }, []);
+
+  const laptopSrc = theme === 'dark' ? MEDIA.laptopDark : MEDIA.laptopLight;
+  const buttonsSrc = theme === 'dark' ? MEDIA.buttonsDark : MEDIA.buttonsLight;
+  const statesSrc = theme === 'dark' ? MEDIA.statesDark : MEDIA.statesLight;
+
+  return (
+    <div ref={rootRef} className="redesigns-cs" data-theme={theme}>
+      {/* Hero */}
+      <header className="band hero" id="top">
+        <div className="wrap">
+          <div className="eyebrow hi">
+            <span className="brand">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                <rect width="20" height="20" rx="6" fill="#006e8c" />
+                <path
+                  d="M10 0h4a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-4z"
+                  fill="#066afe"
+                />
+                <path
+                  d="M10 2.5v15"
+                  stroke="#fff"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              Salesforce redesigns <span>· Product design case study</span>
+            </span>
+            <span>3 min read</span>
+          </div>
+
+          <h1 className="big hi">
+            Crowded work screens, redesigned so the{' '}
+            <em>next step is obvious</em>.
+          </h1>
+
+          <p className="lead hi">
+            Five Salesforce screens where every field and button competed for
+            attention. I redesigned them on my own, as proposals for the clients
+            who use them.
+          </p>
+
+          <div className="stage hi">
+            <button
+              className="zm lapbtn"
+              type="button"
+              aria-label="Open the lens order screen full size"
+              onClick={() =>
+                openLightbox(MEDIA.screen, 'The redesigned lens order screen')
+              }
+            >
+              <span className="lapimg">
+                <img
+                  fetchPriority="high"
+                  src={laptopSrc}
+                  width={1650}
+                  height={1200}
+                  alt="The redesigned lens order screen on a MacBook"
+                />
+              </span>
+            </button>
+          </div>
+
+          <div className="stats hi">
+            <div>
+              <b>5 screens</b>
+              <span>orders, accounts and hours</span>
+            </div>
+            <div>
+              <b>21 states</b>
+              <span>empty, open, error, success, in light and dark</span>
+            </div>
+            <div>
+              <b>1 system</b>
+              <span>16 shared Lightning components</span>
+            </div>
+            <div>
+              <b>AA contrast</b>
+              <span>on all active text, in both themes</span>
+            </div>
+          </div>
+
+          <dl className="meta hi">
+            <div>
+              <dt>My role</dt>
+              <dd>Product designer</dd>
+            </div>
+            <div>
+              <dt>Team</dt>
+              <dd>Solo</dd>
+            </div>
+            <div>
+              <dt>Type of work</dt>
+              <dd>Client proposals</dd>
+            </div>
+            <div>
+              <dt>Platform</dt>
+              <dd>Salesforce on desktop</dd>
+            </div>
+            <div>
+              <dt>Design system</dt>
+              <dd>Lightning (SLDS 2)</dd>
+            </div>
+            <div>
+              <dt>Themes</dt>
+              <dd>Light and dark</dd>
+            </div>
+          </dl>
+
+          <div className="jump hi">
+            <a
+              className="go"
+              href="#topic-entry"
+              onClick={(e) => scrollToTopic(e, 'entry')}
+            >
+              See before and after ↓
+            </a>
+            <a href="#topic-entry" onClick={(e) => scrollToTopic(e, 'entry')}>
+              Order entry
+            </a>
+            <a
+              href="#topic-creation"
+              onClick={(e) => scrollToTopic(e, 'creation')}
+            >
+              Order creation
+            </a>
+            <a
+              href="#topic-consolidator"
+              onClick={(e) => scrollToTopic(e, 'consolidator')}
+            >
+              Consolidator
+            </a>
+            <a href="#topic-search" onClick={(e) => scrollToTopic(e, 'search')}>
+              Account search
+            </a>
+            <a href="#topic-hours" onClick={(e) => scrollToTopic(e, 'hours')}>
+              Project hours
+            </a>
+          </div>
         </div>
       </header>
 
-      {/* ===============================================================
-          01. THE BIG PICTURE
-      =============================================================== */}
-      <section id="topic-big-picture" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            01. The Big Picture
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            A home is more than a property. It is a life you are choosing.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            Buying a home is one of life’s most significant decisions. Yet the traditional process asks people to make that choice based on staged listing photographs, brief descriptions, and a handful of scheduled 15-minute visits.
-          </p>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            You can see the rooms. You can measure the space. You can check the location. But can you imagine what it actually feels like to live there?
-          </p>
-
-          <div className={`p-5 rounded-2xl border ${cardBg} space-y-3`}>
-            <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-emerald-500">
-              <Key className="w-3.5 h-3.5" />
-              <span>The Core Proposition</span>
+      {/* In short */}
+      <section className="band scroll-mt-16" id="topic-overview">
+        <div className="wrap">
+          <h2>In short</h2>
+          <div className="tldr">
+            <div>
+              <b>Problem</b>
+              <p>
+                Too many fields, five button colours and no clear place to
+                start.
+              </p>
             </div>
-            <p className={`text-[15px] ${highlightText} leading-relaxed`}>
-              Built around the philosophy of <span className="font-semibold text-emerald-400">Live Before You Buy</span>, MaybeAtHome connects buyers, sellers, and real estate professionals through a digital property experience that extends beyond conventional listings.
-            </p>
-            <p className={`text-[13.5px] ${mutedText} leading-relaxed pt-1 border-t ${dividerLineClass}`}>
-              The platform unifies property discovery, detailed listings, neighborhood exploration, direct communication, viewing appointments, and physical trial stays—making buying a home feel less like a leap of faith and more like an informed, personal decision.
-            </p>
+            <div>
+              <b>What I did</b>
+              <p>
+                Put things in the order people work, and kept one main action
+                per step.
+              </p>
+            </div>
+            <div>
+              <b>Result</b>
+              <p>
+                Five calmer screens on one Lightning system, in light and dark.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ===============================================================
-          02. UNDERSTANDING THE PROBLEM
-      =============================================================== */}
-      <section id="topic-the-problem" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            02. Understanding the Problem
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Finding a property is easy. Knowing it is right for you is harder.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            Property platforms have made finding homes convenient. People can browse hundreds of listings, compare square meters, and request visits from their screens. But access to more data does not automatically create greater confidence.
-          </p>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            A photograph cannot communicate morning street noise outside a bedroom. A floor plan cannot convey how comfortable a living room feels at night. And a rushed viewing rarely captures the reality of everyday life.
-          </p>
-
-          {/* 4 Problem Pillars */}
-          <div className="grid grid-cols-1 gap-3 pt-1">
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-1.5`}>
-              <div className="flex items-center gap-2 text-[14px] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <h4 className={highlightText}>Problem 01 — Discovery creates information overload</h4>
-              </div>
-              <p className={`text-[13.5px] ${mutedText} leading-relaxed pl-3.5`}>
-                Buyers face hundreds of properties with repetitive copy, inconsistent metrics, and competing noise. The challenge is helping people filter without losing sight of what truly matters to them.
-              </p>
+      {/* The idea in one picture */}
+      <section className="band scroll-mt-16" id="topic-buttons">
+        <div className="wrap">
+          <h2>The idea in one picture</h2>
+          <figure>
+            <div className="frame flat">
+              <img
+                src={buttonsSrc}
+                width={1520}
+                height={580}
+                alt="Eight buttons in five colours above, and the same eight actions in the redesign below"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-1.5`}>
-              <div className="flex items-center gap-2 text-[14px] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <h4 className={highlightText}>Problem 02 — Listings do not answer every question</h4>
-              </div>
-              <p className={`text-[13.5px] ${mutedText} leading-relaxed pl-3.5`}>
-                Dimensions, amenities, and staged photos reveal only a fraction of a home’s daily reality. The challenge is connecting practical specs with genuine lived experience.
-              </p>
-            </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-1.5`}>
-              <div className="flex items-center gap-2 text-[14px] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <h4 className={highlightText}>Problem 03 — Interest disappears between interactions</h4>
-              </div>
-              <p className={`text-[13.5px] ${mutedText} leading-relaxed pl-3.5`}>
-                Missed follow-ups, delayed agent responses, and disconnected email threads create ambiguity about whether an inquiry was acknowledged or what steps follow.
-              </p>
-            </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-1.5`}>
-              <div className="flex items-center gap-2 text-[14px] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <h4 className={highlightText}>Problem 04 — One platform must serve different stakeholders</h4>
-              </div>
-              <p className={`text-[13.5px] ${mutedText} leading-relaxed pl-3.5`}>
-                Buyers want confidence. Sellers want serious intent. Agents want organized pipelines. The product must balance these divergent motivations without introducing clutter.
-              </p>
-            </div>
-          </div>
-
-          {/* Central Problem Callout */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 space-y-2">
-            <div className="text-[11.5px] uppercase tracking-wider font-semibold text-emerald-500">
-              The Core UX Problem
-            </div>
-            <p className={`text-[15px] sm:text-[16.5px] font-medium leading-snug ${highlightText}`}>
-              How might we help people move from finding a property they like to feeling confident that it is the right place to call home?
-            </p>
-          </div>
+            <figcaption>
+              <b>Same eight actions.</b> Blue moves the work forward. Red
+              removes. The rest stays quiet.
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      {/* ===============================================================
-          03. UNDERSTANDING USER NEEDS
-      =============================================================== */}
-      <section id="topic-user-needs" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            03. Understanding User Needs
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
+      {/* 1. Taking a lens order */}
+      <section className="band scroll-mt-16" id="topic-entry">
+        <div className="wrap">
+          <h2>1. Taking a lens order</h2>
+          <p>A clerk enters many similar orders a day.</p>
+          <BeforeAfterSpotlight
+            windowTitle="Lens Orders"
+            beforeImg={MEDIA.old1}
+            beforeAlt="The original order entry screen"
+            beforeAriaLabel="Open the original order entry screen full size"
+            beforeMarkers={[
+              { n: '1', label: '1', left: 61.82, top: 4.36, width: 37.58, height: 35.5 },
+              { n: '2', label: '2', left: 6.0, top: 48.88, width: 44.3, height: 9.7 },
+              { n: '3', label: '3', left: 64.3, top: 55.38, width: 34.79, height: 3.1 },
+              { n: '3', left: 4.42, top: 92.63, width: 17.39, height: 2.91 },
+            ]}
+            afterImg={MEDIA.cmp1}
+            afterAlt="The redesigned order entry screen"
+            afterAriaLabel="Open the redesigned order entry screen full size"
+            afterMarkers={[
+              { n: '1', label: '1', left: 1.7, top: 55.87, width: 96.61, height: 5.24 },
+              { n: '2', label: '2', left: 70.55, top: 19.4, width: 27.76, height: 34.53 },
+              { n: '3', label: '3', left: 61.76, top: 12.9, width: 36.67, height: 3.78 },
+              { n: '3', left: 78.97, top: 64.69, width: 18.3, height: 3.59 },
+            ]}
+            keyRows={[
+              {
+                n: '1',
+                before: 'Nine address fields, always open',
+                after: 'One checkbox opens them',
+              },
+              {
+                n: '2',
+                before: 'Two boxes for adding lines',
+                after: 'One "Add to order" card',
+              },
+              {
+                n: '3',
+                before: 'Buttons scattered over the page',
+                after: 'Page actions on top, row actions by the table',
+              },
+            ]}
+            hint="Tap a row to spotlight that change on both screens."
+            onOpenLightbox={openLightbox}
+          />
+          <CaseVideo
+            spec={MEDIA.videos.entry}
+            theme={theme}
+            width={550}
+            height={420}
+            aspectRatio="550 / 420"
+            ariaLabel="Choosing a priority, adding an order line, selecting it and cloning it"
+            caption="Set the priority, add a line, tick it, clone it."
+          />
         </div>
+      </section>
 
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Different people. Different motivations. One shared journey.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            The platform brings together three primary audiences. The experience adapts to their immediate goals while maintaining unified property context across the ecosystem.
+      {/* 2. Describing the lens */}
+      <section className="band scroll-mt-16" id="topic-creation">
+        <div className="wrap">
+          <h2>2. Describing the lens</h2>
+          <p>
+            One lens has dozens of measurements, most named in two or three
+            letters.
           </p>
+          <BeforeAfterSpotlight
+            windowTitle="Lens Orders"
+            beforeImg={MEDIA.old2}
+            beforeAlt="The original order creation screen"
+            beforeAriaLabel="Open the original order creation screen full size"
+            beforeMarkers={[
+              { n: '1', label: '1', left: 9.58, top: 21.14, width: 14.73, height: 3.39 },
+              { n: '2', label: '2', left: 9.58, top: 32.49, width: 88.48, height: 12.32 },
+              { n: '3', label: '3', left: 9.21, top: 46.36, width: 88.85, height: 29.68 },
+            ]}
+            afterImg={MEDIA.cmp2}
+            afterAlt="The redesigned order creation screen"
+            afterAriaLabel="Open the redesigned order creation screen full size"
+            afterMarkers={[
+              { n: '1', label: '1', left: 35.64, top: 37.83, width: 16.06, height: 3.69 },
+              { n: '2', label: '2', left: 53.88, top: 36.18, width: 44.48, height: 28.52 },
+              { n: '3', label: '3', left: 1.7, top: 66.44, width: 96.61, height: 33.17 },
+            ]}
+            keyRows={[
+              {
+                n: '1',
+                before: 'The eye is a code: "OD - N"',
+                after: 'Right eye or left eye',
+              },
+              {
+                n: '2',
+                before: 'Power in one long strip',
+                after: 'Power in three clear rows',
+              },
+              {
+                n: '3',
+                before: 'Fields in rows, no headings',
+                after: 'Grouped under plain headings',
+              },
+            ]}
+            onOpenLightbox={openLightbox}
+          />
+          <CaseVideo
+            spec={MEDIA.videos.create}
+            theme={theme}
+            width={550}
+            height={420}
+            aspectRatio="550 / 420"
+            ariaLabel="Pressing Next with missing fields, fixing them, choosing an add-on and saving"
+            caption="Errors count down as you fix them. Shaded fields fill themselves in."
+          />
+        </div>
+      </section>
 
-          {/* Archetype Selector Tabs */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {userArchetypes.map((archetype, idx) => (
+      {/* 3. Merging duplicate accounts */}
+      <section className="band scroll-mt-16" id="topic-consolidator">
+        <div className="wrap">
+          <h2>3. Merging duplicate accounts</h2>
+          <p>
+            Pick one record to keep and merge the rest. It can&apos;t be undone.
+          </p>
+          <BeforeAfterSpotlight
+            windowTitle="Account Care"
+            beforeImg={MEDIA.old3}
+            beforeAlt="The original account consolidator screen"
+            beforeAriaLabel="Open the original account consolidator screen full size"
+            beforeMarkers={[
+              { n: '1', label: '1', left: 80.18, top: 21.44, width: 18.3, height: 3.2 },
+              { n: '2', label: '2', left: 23.03, top: 35.21, width: 3.15, height: 57.13 },
+              { n: '3', label: '3', left: 34.18, top: 31.81, width: 65.15, height: 65.96 },
+            ]}
+            afterImg={MEDIA.cmp3}
+            afterAlt="The redesigned account consolidator screen"
+            afterAriaLabel="Open the redesigned account consolidator screen full size"
+            afterMarkers={[
+              { n: '1', label: '1', left: 73.39, top: 12.9, width: 25.03, height: 3.78 },
+              { n: '2', label: '2', left: 1.7, top: 38.12, width: 23.27, height: 48.98 },
+              { n: '3', label: '3', left: 26.12, top: 34.53, width: 72.18, height: 64.99 },
+            ]}
+            keyRows={[
+              {
+                n: '1',
+                before: 'Three buttons, all yellow',
+                after: 'One filled button: Merge',
+              },
+              {
+                n: '2',
+                before: 'A yellow button on every row',
+                after: 'Click the row itself',
+              },
+              {
+                n: '3',
+                before: 'Fifteen accounts, labels cut off',
+                after: 'Full labels, kept record tinted',
+              },
+            ]}
+            onOpenLightbox={openLightbox}
+          />
+          <CaseVideo
+            spec={MEDIA.videos.merge}
+            theme={theme}
+            width={550}
+            height={420}
+            aspectRatio="550 / 420"
+            ariaLabel="Comparing duplicate accounts, choosing the master record and confirming the merge"
+            caption="Choose the record to keep, check, then merge."
+          />
+        </div>
+      </section>
+
+      {/* 4. Searching before creating */}
+      <section className="band scroll-mt-16" id="topic-search">
+        <div className="wrap">
+          <h2>4. Searching before creating</h2>
+          <p>
+            The goal is to find the account that already exists, not make a
+            second one.
+          </p>
+          <BeforeAfterSpotlight
+            windowTitle="Sales"
+            beforeImg={MEDIA.old4}
+            beforeAlt="The original account search screen"
+            beforeAriaLabel="Open the original account search screen full size"
+            beforeMarkers={[
+              { n: '1', label: '1', left: 13.27, top: 5.33, width: 85.94, height: 3.88 },
+              { n: '2', label: '2', left: 35.33, top: 60.52, width: 63.82, height: 26.67 },
+              { n: '3', label: '3', left: 34.73, top: 26.58, width: 64.48, height: 20.56 },
+            ]}
+            afterImg={MEDIA.cmp4}
+            afterAlt="The redesigned account search screen"
+            afterAriaLabel="Open the redesigned account search screen full size"
+            afterMarkers={[
+              { n: '1', label: '1', left: 7.03, top: 5.82, width: 28.85, height: 4.46 },
+              { n: '2', label: '2', left: 26.67, top: 40.16, width: 71.64, height: 5.04 },
+              { n: '3', label: '3', left: 26.67, top: 71.77, width: 71.64, height: 4.36 },
+              { n: '3', left: 26.67, top: 85.06, width: 71.64, height: 4.36 },
+            ]}
+            keyRows={[
+              {
+                n: '1',
+                before: 'More than a dozen menu items',
+                after: 'Five',
+              },
+              {
+                n: '2',
+                before: 'Seven results that look equal',
+                after: 'The best match stands out',
+              },
+              {
+                n: '3',
+                before: 'Nothing links the two lists',
+                after: 'Likely duplicates light up too',
+              },
+            ]}
+            onOpenLightbox={openLightbox}
+          />
+          <CaseVideo
+            spec={MEDIA.videos.search}
+            theme={theme}
+            width={550}
+            height={420}
+            aspectRatio="550 / 420"
+            ariaLabel="Searching with a missing name, entering it, reviewing matches and collapsing the panel"
+            caption="A clear error, then results with one best match."
+          />
+        </div>
+      </section>
+
+      {/* 5. Planning study hours */}
+      <section className="band scroll-mt-16" id="topic-hours">
+        <div className="wrap">
+          <h2>5. Planning study hours</h2>
+          <p>
+            A new page, so there&apos;s no &ldquo;before&rdquo;. Team leads
+            compare hours worked with hours planned.
+          </p>
+          <CaseVideo
+            spec={MEDIA.videos.hours}
+            theme={theme}
+            width={550}
+            height={420}
+            aspectRatio="550 / 420"
+            ariaLabel="Entering a forecast, seeing totals update, expanding a role and saving"
+            caption="Type a forecast and every total updates."
+          />
+          <ol className="steps">
+            <li>
+              <i>1</i>
+              <div>
+                <b>Only the open month can be edited</b>
+                <span>Later months show a lock.</span>
+              </div>
+            </li>
+            <li>
+              <i>2</i>
+              <div>
+                <b>Over budget is written out</b>
+                <span>An icon and &ldquo;1 over&rdquo;, not colour alone.</span>
+              </div>
+            </li>
+            <li>
+              <i>3</i>
+              <div>
+                <b>Open or close any level</b>
+                <span>From phase, to role, to person.</span>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {/* One system behind all five */}
+      <section className="band scroll-mt-16" id="topic-system">
+        <div className="wrap">
+          <h2>One system behind all five</h2>
+          <p>
+            Built with Salesforce&apos;s own Lightning components, so it feels
+            familiar and there&apos;s less to build.
+          </p>
+          <figure>
+            <div className="frame">
+              <img
+                src={MEDIA.kit}
+                width={1520}
+                height={656}
+                alt="Lightning buttons, fields, chips, badges, a path and a success message"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <figcaption>
+              <b>The kit.</b> Sixteen shared components.
+            </figcaption>
+          </figure>
+          <CaseVideo
+            spec={MEDIA.videos.theme}
+            theme={theme}
+            width={550}
+            height={476}
+            aspectRatio="550 / 476"
+            ariaLabel="Switching the order screen between light and dark mode"
+            caption={
+              <>
+                <b>Light and dark.</b> One switch, and the whole screen follows.
+              </>
+            }
+          />
+          <figure>
+            <div className="frame flat">
+              <img
+                src={statesSrc}
+                width={1520}
+                height={652}
+                alt="Empty, error, calculated and success states"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <figcaption>
+              <b>Every state is drawn.</b> 21 of them, not just the perfect one.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* Choices with a cost */}
+      <section
+        className="band scroll-mt-16 pb-20"
+        id="topic-tradeoffs"
+      >
+        <div className="wrap">
+          <h2>Choices with a cost</h2>
+          <ol className="steps">
+            <li>
+              <i>1</i>
+              <div>
+                <b>Fewer columns in the order table</b>
+                <span>
+                  Ten instead of sixteen. I&apos;d confirm the missing six with
+                  clerks first.
+                </span>
+              </div>
+            </li>
+            <li>
+              <i>2</i>
+              <div>
+                <b>A slower merge</b>
+                <span>
+                  One extra click, because it can&apos;t be undone.
+                </span>
+              </div>
+            </li>
+            <li>
+              <i>3</i>
+              <div>
+                <b>No usage data</b>
+                <span>
+                  These are proposals, so I only claim what you can see.
+                </span>
+              </div>
+            </li>
+          </ol>
+          <p>
+            <small>
+              The &ldquo;before&rdquo; screens are redrawn with sample data.
+              Icons are Salesforce&apos;s Lightning icons, CC BY-ND 4.0.
+            </small>
+          </p>
+        </div>
+      </section>
+
+      {/* Fullscreen Lightbox Portal */}
+      {lightbox && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="redesigns-lb"
+              role="dialog"
+              aria-modal="true"
+              aria-label={lightbox.alt}
+              onClick={closeLightbox}
+            >
+              <img
+                src={lightbox.src}
+                alt={lightbox.alt}
+                onClick={(e) => e.stopPropagation()}
+              />
               <button
-                key={archetype.id}
                 type="button"
-                onClick={() => setActiveArchetype(idx)}
-                className={`px-3 py-1.5 rounded-lg text-[13px] transition-all cursor-pointer ${
-                  activeArchetype === idx ? activePillBg : pillBg
-                }`}
+                aria-label="Close"
+                onClick={closeLightbox}
               >
-                {archetype.title}
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="m2 2 10 10M12 2 2 12" />
+                </svg>
               </button>
-            ))}
-          </div>
-
-          <AnimatePresence mode="wait">
-            {(() => {
-              const a = userArchetypes[activeArchetype];
-              const Icon = a.icon;
-              return (
-                <motion.div
-                  key={a.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                  className={`p-5 sm:p-6 rounded-2xl border ${cardBg} space-y-4`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className={`text-[16px] font-semibold ${highlightText}`}>
-                        {a.title}
-                      </h4>
-                      <p className={`text-[12px] ${subtleText}`}>{a.role}</p>
-                    </div>
-                  </div>
-
-                  <blockquote className="p-3.5 rounded-xl bg-emerald-500/[0.05] border-l-2 border-emerald-500 text-[14px] text-emerald-400 font-serif">
-                    “{a.quote}”
-                  </blockquote>
-
-                  <div className="space-y-2 pt-1">
-                    <div className={`text-[11.5px] uppercase tracking-wider font-semibold ${subtleText}`}>
-                      Primary Needs
-                    </div>
-                    <ul className="space-y-2">
-                      {a.needs.map((need) => (
-                        <li key={need} className="flex items-start gap-2.5 text-[13.5px]">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                          <span className={mutedText}>{need}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className={`pt-3 border-t ${dividerLineClass} text-[13px] space-y-1`}>
-                    <span className={`text-[11px] uppercase tracking-wider font-semibold text-emerald-500`}>
-                      UX Approach
-                    </span>
-                    <p className={mutedText}>{a.approach}</p>
-                  </div>
-                </motion.div>
-              );
-            })()}
-          </AnimatePresence>
-
-          <div className={`p-4 rounded-xl border ${cardBg} text-center space-y-1`}>
-            <div className={`text-[11px] uppercase tracking-wider font-semibold ${subtleText}`}>
-              The Shared Common Need
-            </div>
-            <p className={`text-[14px] font-medium text-emerald-400`}>
-              Clarity, transparency, timely communication, and confidence in the next step.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          04. REFRAMING THE EXPERIENCE
-      =============================================================== */}
-      <section id="topic-reframing" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            04. Reframing the Experience
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            From a property-search tool to a decision-making companion.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            The strongest product opportunity was not simply to show more properties. It was to make each milestone of the journey more meaningful.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-2 opacity-80`}>
-              <div className={`text-[11.5px] uppercase tracking-wider font-semibold ${subtleText}`}>
-                Traditional Journey
-              </div>
-              <div className={`text-[13.5px] font-medium font-mono ${highlightText}`}>
-                Search → Browse → View → Contact
-              </div>
-              <p className={`text-[12.5px] ${mutedText}`}>
-                Transactional, photo-dependent browsing with abrupt handoffs to external messaging.
-              </p>
-            </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl bg-emerald-500/[0.06] border border-emerald-500/25 space-y-2`}>
-              <div className="text-[11.5px] uppercase tracking-wider font-semibold text-emerald-500">
-                MaybeAtHome Journey
-              </div>
-              <div className={`text-[13.5px] font-medium font-mono text-emerald-400`}>
-                Discover → Understand → Visit → Experience → Decide
-              </div>
-              <p className={`text-[12.5px] ${mutedText}`}>
-                Experience-led, providing contextual data, trial stays, and unhurried evaluation.
-              </p>
-            </div>
-          </div>
-
-          <div className={`p-5 rounded-2xl border ${cardBg} text-center space-y-1.5`}>
-            <div className={`text-[11.5px] uppercase tracking-wider font-semibold ${subtleText}`}>
-              The Guiding UX Principle
-            </div>
-            <p className={`text-[15px] sm:text-[16.5px] font-medium text-emerald-400 leading-snug`}>
-              Do not just help people find a home. Help them decide whether it feels like home.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          05. EXPERIENCE STRATEGY
-      =============================================================== */}
-      <section id="topic-experience-strategy" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            05. Experience Strategy
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Four principles shaping a more human home-buying journey.
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-2`}>
-              <span className="text-[12px] font-mono font-semibold text-emerald-500">01</span>
-              <h4 className={`text-[14.5px] font-medium ${highlightText}`}>
-                Make discovery feel effortless
-              </h4>
-              <p className={`text-[13px] ${mutedText} leading-relaxed`}>
-                Start with what users know—location, budget, lifestyle, and preferences—rather than forcing them to master complex database query syntax.
-              </p>
-            </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-2`}>
-              <span className="text-[12px] font-mono font-semibold text-emerald-500">02</span>
-              <h4 className={`text-[14.5px] font-medium ${highlightText}`}>
-                Replace information overload with clarity
-              </h4>
-              <p className={`text-[13px] ${mutedText} leading-relaxed`}>
-                Prioritize details that directly shape living decisions. Make dimensions, room layouts, and monthly operating costs easy to scan and evaluate.
-              </p>
-            </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-2`}>
-              <span className="text-[12px] font-mono font-semibold text-emerald-500">03</span>
-              <h4 className={`text-[14.5px] font-medium ${highlightText}`}>
-                Build confidence through transparency
-              </h4>
-              <p className={`text-[13px] ${mutedText} leading-relaxed`}>
-                Provide clear expectations about what happens after an inquiry, what trial stay options entail, and transparent scheduling terms.
-              </p>
-            </div>
-
-            <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-2`}>
-              <span className="text-[12px] font-mono font-semibold text-emerald-500">04</span>
-              <h4 className={`text-[14.5px] font-medium ${highlightText}`}>
-                Keep the journey connected
-              </h4>
-              <p className={`text-[13px] ${mutedText} leading-relaxed`}>
-                Unify search, listing evaluations, in-app chat, and physical visit scheduling into a continuous thread with zero lost context.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          06. DESIGNING THE CORE EXPERIENCE
-      =============================================================== */}
-      <section id="topic-core-experience" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            06. Designing the Core Experience
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Turning complex decisions into manageable moments.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            The platform addresses six interconnected experience stages, bridging initial interest with confident closing decisions.
-          </p>
-
-          {/* Stepper Tabs */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {coreExperiences.map((exp, idx) => (
-              <button
-                key={exp.id}
-                type="button"
-                onClick={() => setActiveExperience(idx)}
-                className={`px-3 py-1.5 rounded-lg text-[13px] transition-all cursor-pointer ${
-                  activeExperience === idx ? activePillBg : pillBg
-                }`}
-              >
-                {exp.number}. {exp.title}
-              </button>
-            ))}
-          </div>
-
-          <AnimatePresence mode="wait">
-            {(() => {
-              const e = coreExperiences[activeExperience];
-              return (
-                <motion.div
-                  key={e.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                  className={`p-5 sm:p-6 rounded-2xl border ${cardBg} space-y-4`}
-                >
-                  <div className="space-y-1">
-                    <span className="text-[12px] font-mono text-emerald-500 font-semibold">
-                      Experience {e.number}
-                    </span>
-                    <h4 className="text-[17px] sm:text-[18px] font-semibold leading-snug">
-                      {e.title}
-                    </h4>
-                    <p className={`text-[13.5px] text-emerald-400 font-medium`}>{e.subtitle}</p>
-                  </div>
-
-                  <div className="space-y-3 pt-1">
-                    <div className="space-y-1">
-                      <div className={`text-[11.5px] uppercase tracking-wider font-semibold ${subtleText}`}>
-                        The Challenge
-                      </div>
-                      <p className={`text-[13.5px] ${mutedText} leading-relaxed`}>
-                        {e.challenge}
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className={`text-[11.5px] uppercase tracking-wider font-semibold text-emerald-500`}>
-                        The Design Solution
-                      </div>
-                      <p className={`text-[13.5px] ${highlightText} leading-relaxed`}>
-                        {e.solution}
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className={`text-[11.5px] uppercase tracking-wider font-semibold ${subtleText}`}>
-                        Intended Experience
-                      </div>
-                      <p className={`text-[13.5px] ${mutedText} leading-relaxed`}>
-                        {e.intended}
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })()}
-          </AnimatePresence>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          07. INFORMATION ARCHITECTURE
-      =============================================================== */}
-      <section id="topic-architecture" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            07. Information Architecture
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            One platform. Multiple journeys. No unnecessary complexity.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            A multi-sided marketplace introduces a classic UX challenge: surfacing what is critical to a buyer without creating clutter for sellers or agents. The architecture organizes capabilities strictly around the user’s immediate objective.
-          </p>
-
-          {/* Architecture Matrix Table */}
-          <div className={`rounded-2xl border ${cardBg} overflow-hidden`}>
-            <div className="p-3.5 bg-white/[0.02] border-b border-inherit grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11.5px] font-semibold uppercase tracking-wider">
-              <span className={subtleText}>Stakeholder</span>
-              <span className={subtleText}>Primary Objective</span>
-              <span className={subtleText}>Experience Focus</span>
-            </div>
-            <div className="divide-y divide-inherit">
-              {architectureMatrix.map((row) => (
-                <div
-                  key={row.role}
-                  className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-[13px]"
-                >
-                  <div className="font-medium text-emerald-400 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>{row.role}</span>
-                  </div>
-                  <div className={highlightText}>{row.objective}</div>
-                  <div className={mutedText}>{row.emphasis}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className={`p-4 rounded-xl border ${cardBg} text-center`}>
-            <span className={`text-[14px] font-medium text-emerald-400`}>
-              Give everyone access to what they need, without making everyone navigate everything.
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          08. DESIGNING FOR CONFIDENCE
-      =============================================================== */}
-      <section id="topic-designing-for-confidence" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            08. Designing for Confidence
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Trust is built through small, predictable interactions.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            Confidence does not arise from visual polish alone. It grows when property details behave predictably, interactions remain clear, and questions receive timely answers.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className={`p-4 rounded-xl border ${cardBg} space-y-1.5`}>
-              <h4 className={`text-[14px] font-medium ${highlightText}`}>Clear Information</h4>
-              <p className={`text-[13px] ${mutedText}`}>
-                Pricing, maintenance fees, and immediate availability are prominent and transparent.
-              </p>
-            </div>
-            <div className={`p-4 rounded-xl border ${cardBg} space-y-1.5`}>
-              <h4 className={`text-[14px] font-medium ${highlightText}`}>Visible Next Steps</h4>
-              <p className={`text-[13px] ${mutedText}`}>
-                Users clearly understand whether they are requesting details, booking a visit, or seeking a trial.
-              </p>
-            </div>
-            <div className={`p-4 rounded-xl border ${cardBg} space-y-1.5`}>
-              <h4 className={`text-[14px] font-medium ${highlightText}`}>Transparent Communication</h4>
-              <p className={`text-[13px] ${mutedText}`}>
-                Live thread status lets buyers know exactly when an agent is reviewing their questions.
-              </p>
-            </div>
-            <div className={`p-4 rounded-xl border ${cardBg} space-y-1.5`}>
-              <h4 className={`text-[14px] font-medium ${highlightText}`}>Meaningful Choice</h4>
-              <p className={`text-[13px] ${mutedText}`}>
-                Users explore, save, and reconsider properties without every button feeling like a high-stakes commitment.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-inherit text-center">
-            <p className={`text-[14px] font-medium ${highlightText}`}>
-              Confidence grows when the experience leaves fewer important questions unanswered.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          09. BALANCING USER & BUSINESS NEEDS
-      =============================================================== */}
-      <section id="topic-balancing-needs" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            09. Balancing User & Business Needs
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            A better buying experience creates better conditions for meaningful engagement.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            An aggressive property platform might generate immediate clicks through urgent countdown timers, but it fractures buyer trust. A passive directory fails to help users progress toward an offer.
-          </p>
-
-          <div className={`p-5 rounded-2xl border ${cardBg} space-y-3`}>
-            <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-emerald-500">
-              <Scale className="w-3.5 h-3.5" />
-              <span>The Sustainable Trade-Off</span>
-            </div>
-            <p className={`text-[15px] font-medium ${highlightText} leading-relaxed`}>
-              Better UX does not mean pushing people to decide faster. It means helping them become ready to decide.
-            </p>
-            <p className={`text-[13px] ${mutedText} leading-relaxed pt-1 border-t ${dividerLineClass}`}>
-              By creating structured milestones from casual searching to verified trial stays, MaybeAtHome weeds out casual noise while nurturing high-intent buyers into confident homeowners.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          10. THE OUTCOME
-      =============================================================== */}
-      <section id="topic-outcomes" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            10. The Outcome
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Connecting discovery, experience, and decision-making.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            The project delivered a full-stack property platform spanning responsive web and mobile touchpoints, with dedicated workflows for buyers, sellers, and real estate professionals.
-          </p>
-
-          <div className={`p-5 rounded-2xl border ${cardBg} space-y-3`}>
-            <div className={`text-[12px] font-semibold uppercase tracking-wider ${subtleText}`}>
-              Core Deliverables & Capabilities
-            </div>
-            <ul className="space-y-2.5">
-              <li className="flex items-start gap-2.5 text-[13.5px]">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span className={highlightText}>
-                  Multi-modal discovery incorporating natural-language queries, map exploration, and multilingual voice search.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5 text-[13.5px]">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span className={highlightText}>
-                  Integrated Live Before You Buy trial workflow bridging digital browsing with physical overnight stays.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5 text-[13.5px]">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span className={highlightText}>
-                  In-app messaging and viewing scheduler preserving property context across conversations.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5 text-[13.5px]">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span className={highlightText}>
-                  Multi-sided workspace empowering agents and sellers to track active leads and schedule appointments.
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          11. EVALUATING SUCCESS
-      =============================================================== */}
-      <section id="topic-evaluation" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            11. Evaluating Success
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Meaningful UX improvement needs meaningful evidence.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            A rigorous case study distinguishes between delivered features and validated user outcomes. The recommended evaluation framework measures five critical areas:
-          </p>
-
-          <div className={`rounded-2xl border ${cardBg} overflow-hidden`}>
-            <div className="p-3.5 bg-white/[0.02] border-b border-inherit grid grid-cols-2 text-[11.5px] font-semibold uppercase tracking-wider">
-              <span className={subtleText}>UX Objective</span>
-              <span className={subtleText}>Recommended Measure</span>
-            </div>
-            <div className="divide-y divide-inherit">
-              {evaluationMatrix.map((m) => (
-                <div key={m.objective} className="p-3.5 sm:p-4 grid grid-cols-2 gap-3 text-[13px]">
-                  <div className={`font-medium ${highlightText}`}>{m.objective}</div>
-                  <div className={mutedText}>{m.measure}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          12. WHAT TO EXPLORE NEXT
-      =============================================================== */}
-      <section id="topic-explore-next" className="scroll-mt-16 space-y-5">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            12. What to Explore Next
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            Make the experience as thoughtful as the decision itself.
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {futureExploration.map((item) => (
-              <div key={item.title} className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-1.5`}>
-                <h4 className={`text-[14px] font-medium ${highlightText}`}>{item.title}</h4>
-                <p className={`text-[13px] ${mutedText} leading-relaxed`}>{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===============================================================
-          13. REFLECTION
-      =============================================================== */}
-      <section id="topic-reflection" className="scroll-mt-16 space-y-6">
-        <div className="flex items-center gap-4 overflow-hidden">
-          <h2 className={`text-[13.5px] font-medium tracking-[-0.01em] shrink-0 ${highlightText}`}>
-            13. Reflection
-          </h2>
-          <div className={`h-px flex-1 origin-left ${dividerLineClass}`} />
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-[19px] sm:text-[21px] font-medium tracking-[-0.015em]">
-            The biggest design opportunity was never about showing more properties.
-          </h3>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            It was about helping people make a decision they could feel good about. MaybeAtHome demonstrates why the best product experiences begin with human uncertainty rather than a list of features.
-          </p>
-
-          <p className={`text-[14.5px] ${mutedText} leading-[1.7]`}>
-            A homebuyer does not simply want a better search result. They want to imagine their future, understand the risks, explore the possibilities, and feel confident about what comes next.
-          </p>
-
-          {/* Concluding Quote Banner */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/25 text-center space-y-3">
-            <p className={`text-[16px] sm:text-[18px] font-medium ${highlightText} leading-relaxed`}>
-              “Because finding a house is a search problem. Feeling at home is a human one.”
-            </p>
-            <div className="pt-2 flex items-center justify-center gap-2 text-[13.5px] font-medium text-emerald-400">
-              <Home className="w-4 h-4" />
-              <span>MaybeAtHome — Do not just find your next home. Experience it.</span>
-            </div>
-          </div>
-        </div>
-      </section>
-    </article>
+            </div>,
+            document.body
+          )
+        : null}
+    </div>
   );
 };
