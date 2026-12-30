@@ -3879,22 +3879,21 @@
    Windy grassland animated footer background (.windy-grassland-footer)
    ========================================================================= */
 .windy-grassland-footer {
-  position: relative;
   isolation: isolate;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(0, 0, 0, 0.22) 18%,
-    rgba(0, 0, 0, 0.82) 48%,
-    #000 76%
+    rgba(0, 0, 0, 0.22) 22%,
+    rgba(0, 0, 0, 0.82) 55%,
+    #000 84%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(0, 0, 0, 0.22) 18%,
-    rgba(0, 0, 0, 0.82) 48%,
-    #000 76%
+    rgba(0, 0, 0, 0.22) 22%,
+    rgba(0, 0, 0, 0.82) 55%,
+    #000 84%
   );
 }
 

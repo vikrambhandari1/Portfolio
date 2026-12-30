@@ -1295,7 +1295,7 @@ export default function App() {
             {/* Full-bleed Windy Grassland Animated Footer Background */}
             <div
               aria-hidden="true"
-              className="windy-grassland-footer pointer-events-none select-none z-[1] w-full -mt-6 h-[clamp(380px,42vw,560px)]"
+              className="windy-grassland-footer relative pointer-events-none select-none z-[1] w-full -mt-6 h-[clamp(380px,42vw,560px)]"
             >
               <WindyGrassland theme={theme} />
             </div>
@@ -1312,7 +1312,7 @@ export default function App() {
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="relative flex-1 flex flex-col min-h-dvh md:h-screen w-full"
           >
-            <main className="relative z-10 w-full flex-1 flex flex-col justify-center px-6 pt-12 pb-6 md:pt-8 md:pb-0">
+            <main className="relative z-10 w-full flex-1 flex flex-col justify-center px-6 py-12 md:py-8">
               <div
                 data-selectable-content="true"
                 className="w-full max-w-[550px] mx-auto space-y-8 select-text"
@@ -1956,7 +1956,7 @@ export default function App() {
           {/* Full-bleed Windy Grassland Animated Footer Background */}
           <div
             aria-hidden="true"
-            className="windy-grassland-footer pointer-events-none select-none z-[1] shrink-0 w-full -mt-[clamp(60px,9vh,110px)] h-[clamp(260px,36vh,400px)]"
+            className="windy-grassland-footer absolute inset-x-0 bottom-0 pointer-events-none select-none z-[1] w-full h-[clamp(220px,32vh,320px)]"
           >
             <WindyGrassland theme={theme} />
           </div>
