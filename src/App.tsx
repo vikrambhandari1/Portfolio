@@ -42,6 +42,7 @@ import {
 } from './data/caseStudyTopics.ts';
 import { ConstellationCanvas } from './components/ConstellationCanvas.tsx';
 import { PiedFlycatcher } from './components/PiedFlycatcher.tsx';
+import { WindyGrassland } from './components/windy-grassland/WindyGrassland.tsx';
 
 // Retry once on transient dynamic-import fetch blips (e.g., dev server dep refresh or brief network drop)
 function retryImport<T>(loader: () => Promise<T>): Promise<T> {
@@ -979,7 +980,7 @@ export default function App() {
       className={`relative w-full no-scrollbar select-none font-sans text-[15px] leading-[1.6] transition-colors duration-300 ease-out ${bgClass} ${
         activeProject
           ? 'h-screen overflow-y-auto'
-          : 'min-h-dvh overflow-y-auto py-12 md:py-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
+          : 'min-h-dvh overflow-y-auto md:h-screen md:overflow-hidden flex flex-col'
       }`}
     >
       {/* Minimal Winter Frosted Paper Backdrop & Compact Pied Flycatcher (Homepage only) */}
@@ -1192,7 +1193,7 @@ export default function App() {
             </aside>
 
             {/* CENTER CASE STUDY BODY COLUMN (Exact 550px content width with Lenis inertial smooth scroll) */}
-            <div className="w-full px-6 pt-16 xl:pt-[72px] pb-24 xl:pb-5 overflow-x-clip">
+            <div className="w-full px-6 pt-16 xl:pt-[72px] pb-4 xl:pb-2 overflow-x-clip">
               <div
                 data-selectable-content="true"
                 className="w-full max-w-[550px] mx-auto space-y-16 select-text"
@@ -1290,21 +1291,32 @@ export default function App() {
               </div>
               </div>
             </div>
+
+            {/* Full-bleed Windy Grassland Animated Footer Background */}
+            <div
+              aria-hidden="true"
+              className="windy-grassland-footer pointer-events-none select-none z-[1] w-full -mt-6 h-[clamp(380px,42vw,560px)]"
+            >
+              <WindyGrassland theme={theme} />
+            </div>
           </motion.div>
         ) : (
           /* ===============================================================
              MAIN SINGLE-SCREEN BENJI.ORG VIEW (ZERO SCROLL ON DESKTOP)
           =============================================================== */
-          <main className="relative z-10 w-full px-6">
-            <motion.div
-              data-selectable-content="true"
-              key="home-view"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-[550px] mx-auto space-y-8 select-text"
-            >
+          <motion.div
+            key="home-view"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex-1 flex flex-col min-h-dvh md:h-screen w-full"
+          >
+            <main className="relative z-10 w-full flex-1 flex flex-col justify-center px-6 pt-12 pb-6 md:pt-8 md:pb-0">
+              <div
+                data-selectable-content="true"
+                className="w-full max-w-[550px] mx-auto space-y-8 select-text"
+              >
               {/* 1. Name & Role Header */}
               <header className="flex items-center justify-between">
                 <div>
@@ -1938,8 +1950,17 @@ export default function App() {
                   </motion.button>
                 </div>
               </footer>
-            </motion.div>
+            </div>
           </main>
+
+          {/* Full-bleed Windy Grassland Animated Footer Background */}
+          <div
+            aria-hidden="true"
+            className="windy-grassland-footer pointer-events-none select-none z-[1] shrink-0 w-full -mt-[clamp(60px,9vh,110px)] h-[clamp(260px,36vh,400px)]"
+          >
+            <WindyGrassland theme={theme} />
+          </div>
+        </motion.div>
         )}
       </AnimatePresence>
 
