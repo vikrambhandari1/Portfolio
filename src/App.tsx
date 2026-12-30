@@ -1770,7 +1770,7 @@ export default function App() {
                           ? `${highlightText} font-medium`
                           : hoveredFooterId !== null
                           ? `${mutedText} opacity-40`
-                          : mutedText
+                          : highlightText
                       }`}
                     >
                       {(hoveredFooterId === 'elsewhere' ||
@@ -1912,7 +1912,7 @@ export default function App() {
                         ? `${highlightText} font-medium`
                         : hoveredFooterId !== null
                         ? `${mutedText} opacity-40`
-                        : mutedText
+                        : highlightText
                     }`}
                   >
                     {hoveredFooterId === 'email' && (
