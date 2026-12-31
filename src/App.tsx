@@ -1401,13 +1401,13 @@ export default function App() {
               {/* 2. Basic Details About Me (Benji Taylor Format) */}
               <section className={`space-y-3.5 text-[14.5px] ${mutedText}`}>
                 <p>
-                  Hi, I’m a self-taught{' '}
-                  <span className={highlightText}>UI/UX Designer</span> with{' '}
-                  <span className={highlightText}>6+ years of experience</span>.
-                  I love solving problems, knowing that thoughtful design can
-                  make everyday experiences better for so many people. Beyond
-                  design, I enjoy playing football, exploring new technologies and
-                  devices.
+                  I'm a self-taught{' '}
+                  <span className={highlightText}>UI/UX designer</span> with{' '}
+                  <span className={highlightText}>6+ years of experience</span>{' '}
+                  turning messy problems into clear, simple products. I love
+                  this work because one thoughtful design decision can make
+                  everyday life easier for so many people. Off the clock, I'm
+                  playing football or exploring the latest tech and devices.
                 </p>
               </section>
 
