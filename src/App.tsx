@@ -1407,7 +1407,9 @@ export default function App() {
                   turning messy problems into clear, simple products. I love
                   this work because one thoughtful design decision can make
                   everyday life easier for so many people. Off the clock, I'm
-                  playing football or exploring the latest tech and devices.
+                  playing football,{' '}
+                  <span className={highlightText}>vibe coding</span>, or
+                  exploring the latest tech and devices.
                 </p>
               </section>
 
